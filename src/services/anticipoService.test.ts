@@ -10,7 +10,7 @@ vi.mock('./supabaseClient', () => {
       calls.push({ table, method, args });
       return builder;
     };
-    for (const m of ['select', 'eq', 'gt', 'order', 'single']) builder[m] = chain(m);
+    for (const m of ['select', 'eq', 'gt', 'in', 'order', 'single']) builder[m] = chain(m);
     builder.then = (resolve: (v: unknown) => void) => resolve(result);
     return builder;
   };
@@ -76,5 +76,24 @@ describe('anticipoService', () => {
       anticipoService.registrarAnticipo({ fk_reserva: 1, monto: 1, fk_modo_pago: 1, fk_turno: 1 }),
     ).rejects.toThrow('La reserva está cancelada: no admite anticipos.');
     await expect(anticipoService.getSaldoReserva(1)).rejects.toThrow('no admite anticipos');
+  });
+
+  it('reads the receipts and folios of a reservation', async () => {
+    await anticipoService.getRecibos(4);
+    await anticipoService.getFoliosDeReserva(4);
+    expect(has('anticipos', 'eq', 'fk_reserva', 4)).toBe(true);
+    expect(has('folios', 'eq', 'fk_reserva', 4)).toBe(true);
+  });
+
+  it('reads a folio list in one grouped query', async () => {
+    result = { data: [{ id_folio: 1, facturas: [], reserva: { anticipos: [] } }], error: null };
+    expect(await anticipoService.getResumenFolios([1, 2, 1])).toEqual({ 1: { disponible: 0, facturado: false } });
+    expect(calls.filter((c) => c.method === 'select')).toHaveLength(1);
+    expect(has('folios', 'in', 'id_folio', [1, 2])).toBe(true);
+  });
+
+  it('does not query for an empty folio list', async () => {
+    expect(await anticipoService.getResumenFolios([])).toEqual({});
+    expect(calls).toHaveLength(0);
   });
 });

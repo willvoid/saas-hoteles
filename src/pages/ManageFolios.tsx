@@ -1,22 +1,32 @@
 import { useEffect, useState } from 'react';
-import { folioService } from '../services/folioService';
+import { folioService, type Folio } from '../services/folioService';
+import { mensajeDeError } from '../utils/facturaCredito';
 import { DataTable, Column } from '../components/DataTable';
 import { ModuleLayout } from '../components/ModuleLayout';
 import { formatGs } from '../utils/currency';
+import { useAnticiposSaldos } from '../hooks/useAnticiposSaldos';
+import { saldoDeFolio } from '../utils/anticipos';
 import { Search, ExternalLink, Filter } from 'lucide-react';
 import '../index.css';
 import { COLORS } from '../constants/colors';
+
+type ClienteResumen = { razon_social: string | null } | null;
+type FolioListado = Folio & {
+  reserva: { id_reserva: number; clientes?: ClienteResumen; cliente?: ClienteResumen } | null;
+};
 
 interface ManageFoliosProps {
   onViewFolio: (id: number) => void;
 }
 
 export default function ManageFolios({ onViewFolio }: ManageFoliosProps) {
-  const [folios, setFolios] = useState<any[]>([]);
+  const [folios, setFolios] = useState<FolioListado[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchText, setSearchText] = useState('');
   const [filterEstado, setFilterEstado] = useState('abierto');
+
+  const { saldos, error: errorSaldos } = useAnticiposSaldos(folios.map((f) => f.id_folio));
 
   useEffect(() => {
     fetchFolios();
@@ -27,8 +37,8 @@ export default function ManageFolios({ onViewFolio }: ManageFoliosProps) {
       setLoading(true);
       const data = await folioService.getFolios();
       setFolios(data || []);
-    } catch (err: any) {
-      setError(err.message || 'Error al cargar los folios.');
+    } catch (err: unknown) {
+      setError(mensajeDeError(err, 'Error al cargar los folios.'));
     } finally {
       setLoading(false);
     }
@@ -48,7 +58,7 @@ export default function ManageFolios({ onViewFolio }: ManageFoliosProps) {
     );
   });
 
-  const columns: Column<any>[] = [
+  const columns: Column<FolioListado>[] = [
     { header: 'ID Folio', render: (f) => <span style={{ fontWeight: 600 }}>#{f.id_folio}</span> },
     { header: 'Reserva', render: (f) => `Res. #${f.fk_reserva}` },
     { header: 'Cliente', render: (f) => f.reserva?.clientes?.razon_social || f.reserva?.cliente?.razon_social || 'Cliente Desconocido' },
@@ -58,7 +68,13 @@ export default function ManageFolios({ onViewFolio }: ManageFoliosProps) {
       </span>
     )},
     { header: 'Total Acumulado', render: (f) => <span style={{ fontWeight: 600, color: COLORS.warning }}>{formatGs(f.total_acumulado || 0)}</span> },
-    { header: 'Apertura', render: (f) => <span style={{ color: 'var(--text-secondary)' }}>{new Date(f.created_at).toLocaleString()}</span> },
+    { header: 'Saldo', render: (f) => {
+      const info = saldos[f.id_folio];
+      if (!info) return <span className="fin-muted">—</span>;
+      if (info.facturado) return <span className="fin-muted">Facturado</span>;
+      return <span className="fin-total">{formatGs(saldoDeFolio(f.total_acumulado, info.disponible))}</span>;
+    } },
+    { header: 'Apertura', render: (f) => <span style={{ color: 'var(--text-secondary)' }}>{f.created_at ? new Date(f.created_at).toLocaleString() : '—'}</span> },
     { header: 'Acciones', align: 'center', render: (f) => (
       <button onClick={() => onViewFolio(f.id_folio)} className="btn-action blue with-label" title="Abrir Folio">
         <ExternalLink size={16} /> Ver Detalles
@@ -105,6 +121,7 @@ export default function ManageFolios({ onViewFolio }: ManageFoliosProps) {
       </div>
 
       {error && <div className="status-message status-error" style={{ marginBottom: '20px' }}>{error}</div>}
+      {errorSaldos && <div className="status-message status-error" style={{ marginBottom: '20px' }}>{errorSaldos}</div>}
 
       {loading ? (
         <div style={{ display: 'flex', justifyContent: 'center', padding: '40px' }}><div className="loader"></div></div>

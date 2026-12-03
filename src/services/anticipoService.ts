@@ -1,11 +1,14 @@
 import { supabase } from './supabaseClient';
 import { errorDeBase } from './finanzasService';
-import { sumarSaldos } from '../utils/anticipos';
+import { enLotes, resumirFolios, sumarSaldos } from '../utils/anticipos';
+import type { FolioConAnticipos, SaldoFolioInfo } from '../utils/anticipos';
 import type {
   Anticipo,
   AnticipoNuevo,
   CancelacionConAnticipos,
   DevolucionAnticipo,
+  FolioDeReserva,
+  ReciboConDetalle,
 } from '../types/anticipo';
 
 // Advance payments of a reservation. The client only reads the tables; every
@@ -19,6 +22,52 @@ export const anticipoService = {
       .order('id', { ascending: true });
     if (error) throw errorDeBase(error);
     return (data ?? []) as Anticipo[];
+  },
+
+  /** Receipts with the data the panel and the printed copy need. */
+  async getRecibos(fk_reserva: number): Promise<ReciboConDetalle[]> {
+    const { data, error } = await supabase
+      .from('anticipos')
+      .select(`
+        *,
+        modo_pago:modo_pago(descripcion),
+        cliente:clientes(razon_social, documento),
+        reserva:reservas(codigo_reserva),
+        establecimiento:establecimientos(
+          denominacion, direccion, numero_casa, complemento_direccion_1, telefono, email,
+          empresa:datos_empresa(razon_social, nombre_fantasia)
+        ),
+        movimientos:anticipo_movimientos(tipo, monto, estado)
+      `)
+      .eq('fk_reserva', fk_reserva)
+      .order('id', { ascending: true });
+    if (error) throw errorDeBase(error);
+    return (data ?? []) as unknown as ReciboConDetalle[];
+  },
+
+  /** Every folio of a reservation, with what its invoice would charge. */
+  async getFoliosDeReserva(fk_reserva: number): Promise<FolioDeReserva[]> {
+    const { data, error } = await supabase
+      .from('folios')
+      .select('id_folio, cargos_folio(cantidad, monto_unitario, estado), facturas(estado)')
+      .eq('fk_reserva', fk_reserva);
+    if (error) throw errorDeBase(error);
+    return (data ?? []) as unknown as FolioDeReserva[];
+  },
+
+  /** Available advances per folio for a list: grouped, never one query per row. */
+  async getResumenFolios(ids: number[]): Promise<Record<number, SaldoFolioInfo>> {
+    const filas = await Promise.all(
+      enLotes(ids, 200).map(async (lote) => {
+        const { data, error } = await supabase
+          .from('folios')
+          .select('id_folio, facturas(estado), reserva:reservas(anticipos(saldo, estado))')
+          .in('id_folio', lote);
+        if (error) throw errorDeBase(error);
+        return (data ?? []) as unknown as FolioConAnticipos[];
+      }),
+    );
+    return resumirFolios(filas.flat());
   },
 
   /** Amount of the reservation still available to apply or refund. */
