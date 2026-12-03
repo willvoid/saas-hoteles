@@ -25,8 +25,8 @@ Money can only be recorded when the final invoice is issued, always for the full
 
 ## Tasks
 - [x] T1 Fix `closeFolio` failing when check-out already closed the folio (vitest, RED first). RED 2 failed, GREEN 4/4; npm test 728/728; tsc 17 errors (baseline). Route: inline.
-- [x] T2 0032: tables, RLS, account, ledger origins, register/annul RPCs, SQL tests. Implemented, NOT committed: blocked on `saas-db/tests/finanzas.sql` (outside T2 surfaces). Route: delegated writer.
-- [ ] T3 0033: invoice triggers, refund, guard, cancellation RPC, SQL tests.
+- [x] T2 0032: tables, RLS, account, ledger origins, register/annul RPCs, SQL tests. Commit 29ea8a7; also updated account counts in `finanzas.sql`. Route: delegated writer.
+- [x] T3 0033: invoice triggers, refund, guard, cancellation RPC, SQL tests. Route: delegated writer.
 - [ ] T4 Types, utils, service, invoice form, invoice detail, ticket.
 - [ ] T5 Reports and PDF.
 - [ ] T6 Panel, form and receipt in reservation and folio; balance in folio list and selector.
@@ -41,7 +41,9 @@ Forecast: well over 400 authored lines. Strategy: ask-on-risk; chain strategy `f
 ## Progress / evidence
 T1 done.
 
-T2 (uncommitted): `anticipos.sql` RED (`relation "public.anticipos" does not exist`), then GREEN 88 ok. On base, finanzas 712, cargos_extra 130, aislamiento 226, cajas 20, planes 24 all passed. With 0032 (also re-applied once, idempotent): cargos_extra 130, aislamiento 226, cajas 20, planes 24 pass; finanzas fails because it hard-codes the template chart size. A scratch copy with the expected counts updated (accounts 35 to 36, system keys 11 to 12, postable 24 to 25) passes 712.
+T2: `anticipos.sql` RED (`relation "public.anticipos" does not exist`), then GREEN 88 ok. On base, finanzas 712, cargos_extra 130, aislamiento 226, cajas 20, planes 24 all passed. With 0032 (also re-applied once, idempotent): cargos_extra 130, aislamiento 226, cajas 20, planes 24 pass; finanzas fails because it hard-codes the template chart size. A scratch copy with the expected counts updated (accounts 35 to 36, system keys 11 to 12, postable 24 to 25) passes 712.
 
-Next: authorize that edit in `finanzas.sql`, commit T2, then T3.
+T2 committed as 29ea8a7.
 - T2 verified by parent: anticipos 88, finanzas 712 (account counts +1), cargos_extra 130, aislamiento 226, cajas 20, planes 24 ok on throwaway PG17. Concurrency and real Supabase not tested. T1 native review: declined by user. For T3: annulled receipts keep saldo = 0. Next: T3.
+
+T3: `anticipos.sql` RED (`function "public.devolver_anticipo(...)" does not exist`, after the 88 T2 checks), then GREEN 164 ok. With 0033 re-applied once: anticipos 164, finanzas 712, cargos_extra 130, aislamiento 226, cajas 20, planes 24 ok (throwaway PG17). Two real sessions: invoice vs invoice, refund vs invoice and invoice vs refund each block and the second is rejected. Receipts taken before the hotel had a chart debit their fund (not ANTICIPOS_CLIENTES) when consumed. Not tested: real Supabase/PostgREST, browser. Next: T4.

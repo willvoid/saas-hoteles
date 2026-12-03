@@ -3,7 +3,7 @@
 -- ═══════════════════════════════════════════════════════════════════════════
 -- Runs in one transaction that is rolled back at the end: it leaves nothing behind.
 --
--- Requirements: migrations 0001-0032 and supabase/seed.sql applied.
+-- Requirements: migrations 0001-0033 and supabase/seed.sql applied.
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/anticipos.sql
 --
@@ -547,6 +547,421 @@ begin
   perform t.falla(format(v_mov, v_a, v_y, 'RETENCION', 1, null, v_u), '23514', '', 'RETENCION exige motivo');
   perform t.falla(format(v_mov, v_a, v_y, 'RETENCION', 0, 'x', v_u), '23514', '', 'el monto del movimiento es positivo');
   perform t.falla(format(v_mov, v_a, t.g('xb'), 'RETENCION', 1, 'x', v_u), '23503', '', 'movimiento sobre recibo de otro hotel');
+end $$;
+
+-- ═══ T3 · 0033 invoices, refunds, guard and cancellation ════════════════════
+
+create function t.folio(p_reserva bigint) returns bigint language plpgsql as $$
+declare v_id bigint;
+begin
+  insert into public.folios (tenant_id, fk_reserva, estado)
+  select tenant_id, id_reserva, 'cerrado' from public.reservas where id_reserva = p_reserva
+  returning id_folio into v_id;
+  return v_id;
+end $$;
+
+-- Invoice header the way the app inserts it (run by the current role).
+create function t.factura(
+  p_hotel text, p_folio bigint, p_total numeric, p_aplicado numeric,
+  p_turno text default 'turno_rec', p_cond int default 1, p_estado text default 'EMITIDA'
+) returns bigint language plpgsql as $$
+declare v_id bigint; v_t bigint := t.g(p_hotel)::bigint; v_iva numeric := round(p_total / 11);
+begin
+  insert into public.facturas
+    (tenant_id, fk_cliente, condicion_venta, total_gravado_10, total_gravado_5, total_exenta, total_iva,
+     total_general, observacion, fk_monedas, fk_establecimientos, fk_modo_pago, fk_tipo_factura,
+     nro_secuencial, fk_turno, efectivo, vuelto, fk_inmueble, fk_folio, estado, anticipo_aplicado)
+  values
+    (v_t, t.g(p_hotel || '_cli')::bigint, p_cond, p_total, 0, 0, v_iva, p_total, '',
+     (select min(id_monedas) from public.monedas), t.g(p_hotel || '_estab')::bigint, t.g('efectivo')::bigint,
+     (select min(id_tipo_factura) from public.tipo_factura),
+     (select coalesce(max(nro_secuencial), 0) + 1 from public.facturas where tenant_id = v_t),
+     t.g(p_turno)::bigint, greatest(p_total - p_aplicado, 0), 0, 1, p_folio, p_estado, p_aplicado)
+  returning id_factura into v_id;
+  return v_id;
+end $$;
+
+-- Advance registered by hotel a's receptionist (or by another hotel's admin).
+create function t.sena(p_reserva bigint, p_monto numeric, p_modo text default 'efectivo', p_hotel text default 'a')
+returns bigint language plpgsql as $$
+declare v_x public.anticipos;
+begin
+  perform t.actuar(t.g(case p_hotel when 'a' then 'a_recepcionista' else p_hotel || '_admin' end), t.g(p_hotel)::bigint);
+  v_x := public.registrar_anticipo(p_reserva, p_monto, t.g(p_modo)::bigint,
+           t.g(case p_hotel when 'a' then 'turno_rec' else 'turno_' || p_hotel end)::bigint, null);
+  perform t.volver();
+  return v_x.id;
+end $$;
+
+create function t.saldo(p_id bigint) returns numeric language sql as $$
+  select saldo from public.anticipos where id = p_id
+$$;
+
+create function t.devolver(p_id text, p_monto text, p_turno text, p_motivo text default 'Sobrante')
+returns text language sql as $$
+  select format('select public.devolver_anticipo(%s, %s, %s, %s, %L)', p_id, p_monto, t.g('efectivo'), p_turno, p_motivo)
+$$;
+
+create function t.cancelar(p_reserva text, p_accion text, p_turno text default 'null', p_modo text default 'null',
+                           p_motivo text default 'Cancela el huesped')
+returns text language sql as $$
+  select format('select public.cancelar_reserva_con_anticipos(%s, %L, %s, %s, %L)',
+                p_reserva, p_accion, p_modo, p_turno, p_motivo)
+$$;
+
+-- Entries of a hotel that do not balance (the deferred constraint never fires
+-- here because the suite is rolled back).
+create function t.descuadrados(p_hotel text) returns bigint language sql as $$
+  select count(*) from (
+    select d.fk_asientos from public.detalle_asientos d
+    where d.tenant_id = t.g(p_hotel)::bigint
+    group by d.fk_asientos having sum(d.debe) <> sum(d.haber)) x
+$$;
+
+create function t.lineas(p_tipo text, p_origen bigint) returns bigint language sql as $$
+  select count(*) from public.asientos a
+  join public.detalle_asientos d on d.tenant_id = a.tenant_id and d.fk_asientos = a.id
+  where a.origen_tipo = p_tipo and a.fk_origen = p_origen
+$$;
+
+do $$
+begin
+  perform t.s('caja_cta', (select f.fk_cuenta_contable::text
+    from public.apertura_cierre_caja x
+    join public.cuentas_fondos f on f.tenant_id = x.tenant_id and f.fk_caja = x.fk_caja
+    where x.id_turno = t.g('turno_rec')::bigint));
+  perform t.s('banco_cta', (select f.fk_cuenta_contable::text
+    from public.medios_pago_fondo m
+    join public.cuentas_fondos f on f.tenant_id = m.tenant_id and f.id = m.fk_fondo
+    where m.tenant_id = t.g('a')::bigint and m.fk_modo_pago = t.g('tarjeta')::bigint));
+end $$;
+
+-- ─── Privileges ──────────────────────────────────────────────────────────────
+do $$
+declare v_f text;
+begin
+  foreach v_f in array array[
+    'public.devolver_anticipo(bigint,numeric,bigint,bigint,text)',
+    'public.cancelar_reserva_con_anticipos(bigint,text,bigint,bigint,text)'] loop
+    perform t.ok(has_function_privilege('authenticated', v_f, 'execute')
+                 and not has_function_privilege('anon', v_f, 'execute')
+                 and (select prosecdef from pg_proc where oid = v_f::regprocedure),
+                 v_f || ': definer, solo authenticated');
+  end loop;
+  foreach v_f in array array[
+    'public.tg_fn_factura_antes()', 'public.tg_fn_factura_guarda()', 'public.tg_fn_factura_contabilizar()',
+    'public.tg_fn_factura_anticipos()', 'public.tg_fn_reserva_cancelacion_anticipos()',
+    'public.fn_anticipo_cuenta_debito(bigint,bigint)',
+    'public.fn_anticipo_salida(bigint,bigint,text,numeric,bigint,bigint,text)'] loop
+    perform t.ok(not has_function_privilege('authenticated', v_f, 'execute')
+                 and not has_function_privilege('anon', v_f, 'execute'),
+                 v_f || ' es interna');
+  end loop;
+end $$;
+
+-- ─── Cash invoice, stale amount, annul and re-invoice ────────────────────────
+do $$
+declare
+  v_a bigint := t.g('a')::bigint; v_r bigint := t.reserva('a'); v_folio bigint;
+  v_x bigint; v_y bigint; v_f bigint; v_f2 bigint; v_n bigint;
+begin
+  v_folio := t.folio(v_r);
+  v_x := t.sena(v_r, 300000);
+  v_y := t.sena(v_r, 100000, 'tarjeta');
+  v_n := t.cuenta('select count(*) from public.facturas');
+
+  perform t.actuar(t.g('a_recepcionista'), v_a);
+  perform t.falla(format('select t.factura(''a'', %s, 1100000, 0)', v_folio), '55000',
+                  'Los anticipos cambiaron; actualice e intente de nuevo.', 'factura que ignora los anticipos');
+  perform t.falla(format('select t.factura(''a'', %s, 1100000, 399999)', v_folio), '55000', 'cambiaron', 'monto desactualizado');
+  perform t.falla(format('select t.factura(''a'', %s, 1100000, 400001)', v_folio), '55000', 'cambiaron', 'monto mayor al disponible');
+  perform t.falla('select t.factura(''a'', null, 1100000, 1)', '55000', 'cambiaron', 'factura directa no aplica anticipos');
+  perform t.falla(format('select t.factura(''a'', %s, 1100000, 400000, ''turno_rec'', 1, ''ANULADA'')', v_folio),
+                  '55000', 'cambiaron', 'una factura que nace anulada no aplica anticipos');
+  v_f := t.factura('a', null, 1100, 0);
+  perform t.volver();
+  perform t.ok(t.cuenta('select count(*) from public.facturas') = v_n + 1 and t.saldo(v_x) = 300000,
+               'la factura directa se emite sin tocar anticipos');
+
+  perform t.actuar(t.g('a_recepcionista'), v_a);
+  v_f := t.factura('a', v_folio, 1100000, 400000);
+  perform t.volver();
+  perform t.ok((select (anticipo_aplicado, saldo_pendiente) = (400000, 0) from public.facturas where id_factura = v_f)
+               and t.saldo(v_x) = 0 and t.saldo(v_y) = 0
+               and (select count(*) = 2 and sum(monto) = 400000 and min(fk_usuario) = t.g('a_recepcionista_id')::bigint
+                    from public.anticipo_movimientos where fk_factura = v_f and tipo = 'APLICACION' and estado = 'REGISTRADO'),
+               'contado: aplica los dos recibos y consume sus saldos');
+  perform t.ok(t.mov('factura', v_f, 'ANTICIPOS_CLIENTES') = 400000
+               and t.mov_cta('factura', v_f, t.g('caja_cta')::bigint) = 700000
+               and t.mov('factura', v_f, 'VENTAS_10') = -1000000
+               and t.mov('factura', v_f, 'IVA_DEBITO') = -100000,
+               'contado: debe anticipos y el fondo por la diferencia, haber ventas e IVA por el total');
+
+  perform t.actuar(t.g('a_recepcionista'), v_a);
+  perform t.falla(format('select t.factura(''a'', %s, 1100000, 400000)', v_folio), '55000', 'cambiaron',
+                  'un doble envio no usa el anticipo dos veces');
+  perform t.falla(t.registrar(v_r::text, '10', t.g('turno_rec')), '55000', 'factura', 'facturada no admite anticipos');
+  perform t.volver();
+
+  perform t.actuar(t.g('a_admin'), v_a);
+  perform t.falla(format('update public.facturas set anticipo_aplicado = 0 where id_factura = %s', v_f),
+                  '55000', 'anticipo', 'el anticipo aplicado es inmutable');
+  perform t.falla(format('update public.facturas set fk_folio = null where id_factura = %s', v_f),
+                  '55000', 'folio', 'el folio de una factura emitida es inmutable');
+  perform t.falla(t.anular(v_x::text, 'motivo'), '55000', 'usado', 'un recibo aplicado no se anula');
+  update public.facturas set estado = 'ANULADA' where id_factura = v_f;
+  perform t.falla(format('update public.facturas set estado = ''EMITIDA'' where id_factura = %s', v_f),
+                  '55000', 'anulada', 'una factura anulada no vuelve a emitirse');
+  perform t.volver();
+  perform t.ok(t.saldo(v_x) = 300000 and t.saldo(v_y) = 100000
+               and (select count(*) = 2 and bool_and(estado = 'ANULADO')
+                    from public.anticipo_movimientos where fk_factura = v_f),
+               'anular la factura devuelve el saldo y marca los movimientos');
+  perform t.ok(t.mov('factura_anulacion', v_f, 'ANTICIPOS_CLIENTES') = -400000
+               and t.mov_cta('factura_anulacion', v_f, t.g('caja_cta')::bigint) = -700000,
+               'anular la factura revierte el asiento');
+
+  perform t.actuar(t.g('a_recepcionista'), v_a);
+  v_f2 := t.factura('a', v_folio, 1100000, 400000);
+  perform t.volver();
+  perform t.ok(t.saldo(v_x) = 0 and t.saldo(v_y) = 0
+               and t.cuenta(format('select count(*) from public.anticipo_movimientos where fk_anticipo = %s', v_x)) = 2,
+               'se refactura: nueva aplicacion y el historial queda');
+
+  perform t.actuar(t.g('a_admin'), v_a);
+  update public.facturas set estado = 'ANULADA' where id_factura = v_f2;
+  perform public.anular_anticipo(v_x, 'Error');
+  perform t.volver();
+  perform t.ok(t.saldo(v_x) = 0
+               and t.cuenta(format('select count(*) from public.anticipo_movimientos where fk_anticipo = %s and estado = ''ANULADO''', v_x)) = 2
+               and t.mov('anticipo_anulacion', v_x, 'ANTICIPOS_CLIENTES') = 300000,
+               'tras anular la factura el recibo se puede anular');
+end $$;
+
+-- ─── Excess, FIFO, A = total and refund of the rest ──────────────────────────
+do $$
+declare
+  v_a bigint := t.g('a')::bigint; v_r bigint := t.reserva('a'); v_folio bigint;
+  v_x bigint; v_y bigint; v_f bigint; v_res public.anticipos; v_mov bigint;
+begin
+  v_folio := t.folio(v_r);
+  v_x := t.sena(v_r, 300000);
+  v_y := t.sena(v_r, 200000);
+  perform t.actuar(t.g('a_recepcionista'), v_a);
+  perform t.falla(format('select t.factura(''a'', %s, 440000, 500000)', v_folio), '55000', 'cambiaron',
+                  'no se aplica mas que el total');
+  v_f := t.factura('a', v_folio, 440000, 440000);
+  perform t.volver();
+  perform t.ok(t.saldo(v_x) = 0 and t.saldo(v_y) = 60000, 'excedente: consume primero el mas antiguo');
+  perform t.ok(t.mov('factura', v_f, 'ANTICIPOS_CLIENTES') = 440000
+               and t.mov_cta('factura', v_f, t.g('caja_cta')::bigint) = 0
+               and t.lineas('factura', v_f) = 3,
+               'A = total: sin linea de fondo');
+
+  perform t.actuar(t.g('a_recepcionista'), v_a);
+  perform t.falla(t.devolver(v_y::text, '1000', t.g('turno_rec')), '42501', 'gerente', 'recepcion no devuelve');
+  perform t.volver();
+  perform t.actuar(t.g('a_admin'), v_a);
+  perform t.falla(t.devolver(v_y::text, '0', t.g('turno_admin')), '23514', 'monto', 'devolucion cero');
+  perform t.falla(t.devolver(v_y::text, '10.5', t.g('turno_admin')), '23514', 'entero', 'devolucion con decimales');
+  perform t.falla(t.devolver(v_y::text, '60001', t.g('turno_admin')), '23514', 'saldo', 'devolucion mayor al saldo');
+  perform t.falla(t.devolver(v_y::text, '100', t.g('turno_admin'), ' '), '23514', 'motivo', 'devolucion sin motivo');
+  perform t.falla(t.devolver(v_y::text, '100', t.g('turno_rec')), '55000', 'turno', 'devolucion con turno ajeno');
+  perform t.falla(t.devolver(v_y::text, '100', 'null'), '55000', 'turno', 'devolucion sin turno');
+  perform t.falla(t.devolver(t.g('xb'), '100', t.g('turno_admin')), 'P0002', 'recibo', 'devolucion de otro hotel');
+  perform t.falla(format('select public.devolver_anticipo(%s, 100, null, %s, ''x'')', v_y, t.g('turno_admin')),
+                  '23514', 'modo de pago', 'devolucion sin modo de pago');
+
+  v_res := public.devolver_anticipo(v_y, 20000, t.g('tarjeta')::bigint, t.g('turno_admin')::bigint, ' Sobrante ');
+  perform t.volver();
+  select id into v_mov from public.anticipo_movimientos where fk_anticipo = v_y and tipo = 'DEVOLUCION';
+  perform t.ok(v_res.saldo = 40000 and t.saldo(v_y) = 40000
+               and (select (monto, fk_turno, fk_modo_pago, motivo, fk_usuario, estado)
+                           = (20000::numeric, t.g('turno_admin')::bigint, t.g('tarjeta')::bigint, 'Sobrante'::text,
+                              t.g('a_admin_id')::bigint, 'REGISTRADO'::text)
+                    from public.anticipo_movimientos where id = v_mov),
+               'devolucion parcial: baja el saldo y deja movimiento');
+  perform t.ok(t.mov('anticipo_devolucion', v_mov, 'ANTICIPOS_CLIENTES') = 20000
+               and t.mov_cta('anticipo_devolucion', v_mov, t.g('banco_cta')::bigint) = -20000,
+               'asiento de devolucion: debe anticipos, haber el fondo');
+
+  perform t.actuar(t.g('a_admin'), v_a);
+  update public.facturas set estado = 'ANULADA' where id_factura = v_f;
+  perform t.volver();
+  perform t.ok(t.saldo(v_x) = 300000 and t.saldo(v_y) = 180000, 'la anulacion no repone lo devuelto');
+end $$;
+
+-- ─── Credit invoice and cobros ───────────────────────────────────────────────
+do $$
+declare
+  v_a bigint := t.g('a')::bigint; v_r bigint := t.reserva('a'); v_r2 bigint := t.reserva('a');
+  v_folio bigint; v_folio2 bigint; v_x bigint; v_f bigint; v_f2 bigint; v_cobro bigint; v_fondo bigint;
+  v_sql text := 'insert into public.cobros (tenant_id, fk_factura, fk_cuenta_fondo, monto) values (%s, %s, %s, %s)';
+begin
+  v_folio := t.folio(v_r);
+  v_folio2 := t.folio(v_r2);
+  v_x := t.sena(v_r, 100000);
+  perform t.sena(v_r2, 55000);
+  select id into v_fondo from public.cuentas_fondos where tenant_id = v_a and nombre = 'Banco';
+
+  perform t.actuar(t.g('a_admin'), v_a);
+  v_f := t.factura('a', v_folio, 440000, 100000, 'turno_admin', 2);
+  v_f2 := t.factura('a', v_folio2, 55000, 55000, 'turno_admin', 2);
+  perform t.volver();
+  perform t.ok((select saldo_pendiente from public.facturas where id_factura = v_f) = 340000
+               and t.mov('factura', v_f, 'CXC_CLIENTES') = 340000
+               and t.mov('factura', v_f, 'ANTICIPOS_CLIENTES') = 100000,
+               'credito: saldo pendiente y CXC por el total menos el anticipo');
+  perform t.ok((select saldo_pendiente from public.facturas where id_factura = v_f2) = 0
+               and t.mov('factura', v_f2, 'CXC_CLIENTES') = 0 and t.lineas('factura', v_f2) = 3,
+               'credito cubierto por completo: sin CXC ni saldo');
+
+  perform t.actuar(t.g('a_admin'), v_a);
+  perform t.falla(format(v_sql, v_a, v_f, v_fondo, 340001), '23514', 'saldo pendiente', 'no se cobra lo ya anticipado');
+  execute format(v_sql, v_a, v_f, v_fondo, 340000) || ' returning id' into v_cobro;
+  perform t.falla(format('update public.facturas set estado = ''ANULADA'' where id_factura = %s', v_f),
+                  '55000', 'cobros', 'con cobros no se anula');
+  perform t.volver();
+  perform t.ok((select saldo_pendiente from public.facturas where id_factura = v_f) = 0 and t.saldo(v_x) = 0,
+               'el cobro salda la parte no anticipada');
+  perform t.actuar(t.g('a_admin'), v_a);
+  update public.cobros set estado = 'ANULADO' where id = v_cobro;
+  perform t.ok((select saldo_pendiente from public.facturas where id_factura = v_f) = 340000,
+               'anular el cobro repone el saldo');
+  update public.facturas set estado = 'ANULADA' where id_factura = v_f;
+  perform t.volver();
+  perform t.ok((select saldo_pendiente from public.facturas where id_factura = v_f) = 0 and t.saldo(v_x) = 100000,
+               'anular la factura a credito repone el anticipo');
+end $$;
+
+-- ─── Guard and cancellation ──────────────────────────────────────────────────
+do $$
+declare
+  v_a bigint := t.g('a')::bigint; v_r1 bigint := t.reserva('a'); v_r2 bigint := t.reserva('a', 'Pendiente');
+  v_in bigint := t.reserva('a'); v_vacia bigint := t.reserva('a');
+  v_x bigint; v_y bigint; v_z bigint; v_w bigint; v_res public.reservas; v_mov bigint; v_vigente date;
+begin
+  v_x := t.sena(v_r1, 100000);
+  v_y := t.sena(v_r1, 50000, 'tarjeta');
+  v_z := t.sena(v_r2, 70000);
+  v_w := t.sena(v_in, 1000);
+  update public.reservas set estado = 'Check-in' where id_reserva = v_in;
+
+  perform t.actuar(t.g('a_recepcionista'), v_a);
+  perform t.falla(format('update public.reservas set estado = ''Cancelada'' where id_reserva = %s', v_r1),
+                  '55000', 'anticipos', 'no se cancela con anticipos disponibles');
+  perform t.falla(t.cancelar(v_r1::text, 'RETENER'), '42501', 'gerente', 'recepcion no cancela con anticipos');
+  perform t.volver();
+  perform t.falla(format('update public.reservas set estado = '' cancelada '' where id_reserva = %s', v_r1),
+                  '55000', 'anticipos', 'la guarda no depende del rol ni de las mayusculas');
+
+  perform t.actuar(t.g('a_admin'), v_a);
+  perform t.falla(t.cancelar(v_r1::text, 'OTRA'), '23514', 'DEVOLVER', 'accion desconocida');
+  perform t.falla(t.cancelar(v_r1::text, 'RETENER', 'null', 'null', ''), '23514', 'motivo', 'cancelar exige motivo');
+  perform t.falla(t.cancelar(v_r1::text, 'DEVOLVER', 'null', t.g('efectivo')), '55000', 'turno', 'devolver exige turno');
+  perform t.falla(t.cancelar(v_r1::text, 'DEVOLVER', t.g('turno_rec'), t.g('efectivo')), '55000', 'turno', 'devolver exige turno propio');
+  perform t.falla(t.cancelar(v_r1::text, 'DEVOLVER', t.g('turno_admin')), '23514', 'modo de pago', 'devolver exige modo de pago');
+  perform t.falla(t.cancelar(v_in::text, 'RETENER'), '55000', 'Pendiente o Confirmada', 'en Check-in no se cancela');
+  perform t.falla(t.cancelar(t.g('rb'), 'RETENER'), 'P0002', 'reserva', 'reserva de otro hotel');
+  perform t.volver();
+
+  insert into public.periodos_cerrados (tenant_id, anio, mes, cerrado_por)
+  values (v_a, extract(year from public.hoy_py())::int, extract(month from public.hoy_py())::int, t.g('a_admin_id')::bigint);
+  perform t.actuar(t.g('a_admin'), v_a);
+  perform t.falla(t.cancelar(v_r1::text, 'RETENER'), '55000', 'cerrado', 'periodo cerrado: no cancela');
+  perform t.falla(t.devolver(v_x::text, '100', t.g('turno_admin')), '55000', 'cerrado', 'periodo cerrado: no devuelve');
+  perform t.volver();
+  delete from public.periodos_cerrados where tenant_id = v_a;
+
+  select vigente_hasta into v_vigente from public.tenants where id = v_a;
+  update public.tenants set vigente_hasta = public.hoy_py() - 1 where id = v_a;
+  perform t.actuar(t.g('a_admin'), v_a);
+  perform t.falla(t.cancelar(v_r1::text, 'RETENER'), '42501', 'suscrip', 'suscripcion vencida: no cancela');
+  perform t.falla(t.devolver(v_x::text, '100', t.g('turno_admin')), '42501', 'suscrip', 'suscripcion vencida: no devuelve');
+  perform t.volver();
+  update public.tenants set vigente_hasta = v_vigente where id = v_a;
+  perform t.ok(t.saldo(v_x) = 100000 and (select estado from public.reservas where id_reserva = v_r1) = 'Confirmada',
+               'los rechazos no consumen saldo ni cambian el estado');
+
+  perform t.actuar(t.g('a_admin'), v_a);
+  v_res := public.cancelar_reserva_con_anticipos(v_r1, 'DEVOLVER', t.g('efectivo')::bigint, t.g('turno_admin')::bigint, 'Viaje suspendido');
+  perform t.falla(t.cancelar(v_r1::text, 'RETENER'), '55000', 'Pendiente o Confirmada', 'no se cancela dos veces');
+  perform t.volver();
+  perform t.ok(v_res.estado = 'Cancelada' and t.saldo(v_x) = 0 and t.saldo(v_y) = 0
+               and (select count(*) = 2 and sum(m.monto) = 150000 from public.anticipo_movimientos m
+                    where m.fk_anticipo in (v_x, v_y) and m.tipo = 'DEVOLUCION'),
+               'cancelar devolviendo: consume cada saldo y cancela');
+  select id into v_mov from public.anticipo_movimientos where fk_anticipo = v_y;
+  perform t.ok(t.mov('anticipo_devolucion', v_mov, 'ANTICIPOS_CLIENTES') = 50000
+               and t.lineas('anticipo_devolucion', v_mov) = 2,
+               'cancelar devolviendo: un asiento por recibo');
+
+  perform t.actuar(t.g('a_gerente'), v_a);
+  v_res := public.cancelar_reserva_con_anticipos(v_r2, 'RETENER', null, null, 'No se presento');
+  perform t.volver();
+  select id into v_mov from public.anticipo_movimientos where fk_anticipo = v_z;
+  perform t.ok(v_res.estado = 'Cancelada' and t.saldo(v_z) = 0
+               and (select tipo = 'RETENCION' and monto = 70000 and fk_turno is null and fk_modo_pago is null
+                    from public.anticipo_movimientos where id = v_mov),
+               'cancelar reteniendo: sin turno ni modo de pago');
+  perform t.ok(t.mov('anticipo_retencion', v_mov, 'ANTICIPOS_CLIENTES') = 70000
+               and t.mov('anticipo_retencion', v_mov, 'OTROS_INGRESOS') = -70000,
+               'asiento de retencion: debe anticipos, haber otros ingresos');
+
+  perform t.actuar(t.g('a_admin'), v_a);
+  v_res := public.cancelar_reserva_con_anticipos(v_vacia, 'RETENER', null, null, 'Sin anticipos');
+  perform public.devolver_anticipo(v_w, 1000, t.g('efectivo')::bigint, t.g('turno_admin')::bigint, 'Todo');
+  update public.reservas set estado = 'Cancelada' where id_reserva = v_in;
+  perform t.volver();
+  perform t.ok(v_res.estado = 'Cancelada' and (select estado from public.reservas where id_reserva = v_in) = 'Cancelada',
+               'sin saldo disponible se puede cancelar');
+  perform t.ok(t.descuadrados('a') = 0, 'todos los asientos del hotel balancean');
+end $$;
+
+-- ─── Hotel without chart, and advances taken before the chart existed ────────
+do $$
+declare
+  v_c bigint := t.g('c')::bigint; v_r bigint := t.reserva('c'); v_r2 bigint := t.reserva('c'); v_r3 bigint := t.reserva('c');
+  v_folio bigint; v_x bigint; v_y bigint; v_z bigint; v_f bigint; v_mov bigint; v_cta bigint;
+begin
+  v_folio := t.folio(v_r);
+  v_x := t.sena(v_r, 30000, 'efectivo', 'c');
+  v_y := t.sena(v_r2, 20000, 'efectivo', 'c');
+  v_z := t.sena(v_r3, 5000, 'efectivo', 'c');
+  perform t.actuar(t.g('c_admin'), v_c);
+  v_f := t.factura('c', v_folio, 33000, 30000, 'turno_c');
+  update public.facturas set estado = 'ANULADA' where id_factura = v_f;
+  v_f := t.factura('c', v_folio, 33000, 30000, 'turno_c');
+  perform public.devolver_anticipo(v_y, 5000, t.g('efectivo')::bigint, t.g('turno_c')::bigint, 'Parte');
+  update public.facturas set estado = 'ANULADA' where id_factura = v_f;
+  perform t.volver();
+  perform t.ok(t.saldo(v_x) = 30000 and t.saldo(v_y) = 15000
+               and t.cuenta(format('select count(*) from public.asientos where tenant_id = %s', v_c)) = 0,
+               'un hotel sin plan de cuentas aplica, anula y devuelve sin asientos');
+
+  -- The hotel gets its chart: these receipts never credited ANTICIPOS_CLIENTES.
+  perform public.fn_copiar_plan_cuentas_plantilla(v_c);
+  select f.fk_cuenta_contable into v_cta
+  from public.apertura_cierre_caja a
+  join public.cuentas_fondos f on f.tenant_id = a.tenant_id and f.fk_caja = a.fk_caja
+  where a.id_turno = t.g('turno_c')::bigint;
+
+  perform t.actuar(t.g('c_admin'), v_c);
+  v_f := t.factura('c', v_folio, 33000, 30000, 'turno_c');
+  perform public.devolver_anticipo(v_y, 15000, t.g('efectivo')::bigint, t.g('turno_c')::bigint, 'Resto');
+  perform public.cancelar_reserva_con_anticipos(v_r3, 'RETENER', null, null, 'No vino');
+  perform t.volver();
+  perform t.ok(t.mov('factura', v_f, 'ANTICIPOS_CLIENTES') = 0 and t.mov_cta('factura', v_f, v_cta) = 33000,
+               'recibo sin asiento: la factura debita su fondo, no ANTICIPOS_CLIENTES');
+  select id into v_mov from public.anticipo_movimientos where fk_anticipo = v_y and monto = 15000;
+  perform t.ok(t.mov('anticipo_devolucion', v_mov, 'ANTICIPOS_CLIENTES') = 0
+               and t.lineas('anticipo_devolucion', v_mov) = 2,
+               'recibo sin asiento: la devolucion no debita ANTICIPOS_CLIENTES');
+  select id into v_mov from public.anticipo_movimientos where fk_anticipo = v_z;
+  perform t.ok(t.mov_cta('anticipo_retencion', v_mov, v_cta) = 5000
+               and t.mov('anticipo_retencion', v_mov, 'OTROS_INGRESOS') = -5000,
+               'recibo sin asiento: la retencion registra el ingreso en el fondo');
+  perform t.ok(t.descuadrados('c') = 0, 'los asientos del hotel sin historia balancean');
 end $$;
 
 -- ═══ FIN ═══════════════════════════════════════════════════════════════════

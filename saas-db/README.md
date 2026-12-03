@@ -41,6 +41,7 @@ supabase/migrations/
   0030_cajas_limite_plan     planes.max_cajas, caja.estado, tope por plan, RLS admin/gerente y fn_planes_publicos con max_cajas
   0031_planes_precios_landing  precios Basico/Pro, nombre con tilde y textos de modulos (SIFEN) de la nueva landing
   0032_anticipos             anticipos de reserva, cuenta ANTICIPOS_CLIENTES y RPC registrar_anticipo / anular_anticipo
+  0033_anticipos_factura     aplicacion en la factura, devolver_anticipo, cancelar_reserva_con_anticipos y guarda de cancelacion
 supabase/seed.sql            catalogos minimos (solo desarrollo / respaldo)
 tests/aislamiento.sql        suite de aislamiento entre dos tenants (incluye finanzas)
 tests/planes.sql             suite de planes y suscripciones
@@ -50,7 +51,7 @@ tests/registro_publico.sql   suite del alta publica de hoteles
 tests/fecha_paraguay.sql     suite de hoy_py() y de las fechas de suscripcion y tarifas
 tests/cargos_extra.sql       suite de horarios, recargos de check-in/out y RPC atomicas
 tests/finanzas_plataforma.sql  suite de finanzas de plataforma (categorias, movimientos, resumen, MRR)
-tests/anticipos.sql           suite de anticipos (roles, turno, aislamiento, asientos, periodo cerrado, anulacion)
+tests/anticipos.sql           suite de anticipos (roles, turno, asientos, factura, devolucion, cancelacion, periodo cerrado)
 ```
 
 ## Puesta en marcha
@@ -384,6 +385,40 @@ Anular una factura o un gasto se bloquea mientras tenga cobros o pagos activos.
 Un error de contabilizacion (por ejemplo falta una cuenta de sistema) aborta el
 documento con un mensaje en espanol: el backfill y los fondos autocreados
 (`fn_asegurar_fondos_cajas`) existen para que un hotel no quede sin cuentas.
+
+### Anticipos (pagos antes de la factura)
+
+Migraciones 0032 y 0033. Cada pago es un recibo (`anticipos`) ligado a la reserva;
+sus usos quedan en `anticipo_movimientos`. El cliente solo lee: escriben las RPC y
+los triggers de `facturas`. Todos los planes.
+
+| RPC | Quien |
+|---|---|
+| `registrar_anticipo(p_reserva, p_monto, p_modo_pago, p_turno, p_observacion)` | rol operativo, turno propio abierto |
+| `anular_anticipo(p_id, p_motivo)` | admin y gerente; recibo sin usar y turno de origen abierto |
+| `devolver_anticipo(p_id, p_monto, p_modo_pago, p_turno, p_motivo)` | admin y gerente, turno propio abierto |
+| `cancelar_reserva_con_anticipos(p_reserva, p_accion, p_modo_pago, p_turno, p_motivo)` | admin y gerente; `p_accion` = `DEVOLVER` (exige modo y turno) o `RETENER` (aceptan `null`) |
+
+- La factura **emitida** de un folio debe enviar `anticipo_aplicado` = el menor entre
+  el saldo disponible de la reserva y `total_general`; si no coincide se rechaza
+  (`55000`). Sin folio, o si nace anulada, es 0. A credito, `saldo_pendiente = total - anticipo_aplicado`.
+- Se consume el recibo mas antiguo primero. Anular la factura repone los saldos.
+  El excedente queda disponible para devolver.
+- `anticipo_aplicado` y `fk_folio` son inmutables y una factura anulada no vuelve a emitirse.
+- No se puede pasar una reserva a `Cancelada` con saldo de anticipos disponible.
+- Devoluciones y retenciones no se revierten.
+- Un recibo cobrado antes de que el hotel tuviera plan de cuentas no tiene asiento:
+  al aplicarlo, devolverlo o retenerlo se debita el fondo que lo recibio en lugar de
+  `ANTICIPOS_CLIENTES`.
+- **Publicar junto con el frontend:** con anticipos activos, una version anterior de la
+  app no puede facturar esos folios.
+
+| Evento | Debe | Haber |
+|---|---|---|
+| Recibir | Fondo | `ANTICIPOS_CLIENTES` |
+| Factura de contado / credito | `ANTICIPOS_CLIENTES` (aplicado) y Fondo / `CXC_CLIENTES` (resto) | ventas e IVA por el total |
+| Devolver | `ANTICIPOS_CLIENTES` | Fondo |
+| Retener | `ANTICIPOS_CLIENTES` | `OTROS_INGRESOS` |
 
 ### Cierre mensual
 
