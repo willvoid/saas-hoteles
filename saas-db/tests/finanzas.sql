@@ -656,8 +656,8 @@ declare
   v_mal bigint;
 begin
   perform t.ok(v_pl is not null, 'existe el tenant plantilla-base');
-  perform t.ok(t.cuenta(format('select count(*) from public.cuentas_contables where tenant_id = %s', v_pl)) = 35,
-               'la plantilla tiene las 35 cuentas del plan hotelero');
+  perform t.ok(t.cuenta(format('select count(*) from public.cuentas_contables where tenant_id = %s', v_pl)) = 36,
+               'la plantilla tiene las 36 cuentas del plan hotelero');
   perform t.ok(t.cuenta(format('select count(*) from public.cuentas_contables where tenant_id = %s and fk_cuenta_padre is null', v_pl)) = 5,
                'la plantilla tiene 5 raices (Activo, Pasivo, Patrimonio, Ingresos, Egresos)');
 
@@ -667,7 +667,7 @@ begin
     perform t.ok(t.cuenta(format('select count(*) from public.cuentas_contables where tenant_id = %s and clave = %L', v_pl, v_k)) = 1,
                  'la plantilla tiene exactamente una cuenta con clave ' || v_k);
   end loop;
-  perform t.ok(t.cuenta(format('select count(*) from public.cuentas_contables where tenant_id = %s and clave is not null', v_pl)) = 11,
+  perform t.ok(t.cuenta(format('select count(*) from public.cuentas_contables where tenant_id = %s and clave is not null', v_pl)) = 12,
                'la plantilla no tiene otras claves de sistema');
 
   -- Only leaves are imputable. Disponibilidades is the one non-imputable leaf:
@@ -678,8 +678,8 @@ begin
       not exists (select 1 from public.cuentas_contables h where h.tenant_id = v_pl and h.fk_cuenta_padre = c.id)
       and c.clave is distinct from 'DISPONIBILIDADES');
   perform t.ok(v_mal = 0, 'solo las hojas son imputables y todas las hojas (salvo Disponibilidades) lo son');
-  perform t.ok(t.cuenta(format('select count(*) from public.cuentas_contables where tenant_id = %s and imputable', v_pl)) = 24,
-               'la plantilla tiene 24 cuentas imputables');
+  perform t.ok(t.cuenta(format('select count(*) from public.cuentas_contables where tenant_id = %s and imputable', v_pl)) = 25,
+               'la plantilla tiene 25 cuentas imputables');
 
   -- Parent code is the code minus its last segment; type follows the first digit.
   select count(*) into v_mal from public.cuentas_contables c
@@ -755,8 +755,8 @@ begin
   perform set_config('test.nuevo', v_t::text, true);
   perform t.ok((select plan from public.tenants where id = v_t) = 'basico', 'el hotel nuevo esta en plan basico');
 
-  perform t.ok(t.cuenta(format('select count(*) from public.cuentas_contables where tenant_id = %s and codigo !~ ''^1\.1\.01\.''', v_t)) = 35,
-               'el hotel nuevo recibe las 35 cuentas (sin contar las de sus fondos)');
+  perform t.ok(t.cuenta(format('select count(*) from public.cuentas_contables where tenant_id = %s and codigo !~ ''^1\.1\.01\.''', v_t)) = 36,
+               'el hotel nuevo recibe las 36 cuentas (sin contar las de sus fondos)');
   perform t.ok(not exists (
     select 1 from public.cuentas_contables c
     join public.cuentas_contables m on m.tenant_id = v_pl and m.id = c.id
@@ -809,7 +809,7 @@ begin
   -- The seed helper is a no-op on a hotel that already has accounts.
   perform public.fn_copiar_plan_cuentas_plantilla(v_t);
   perform public.fn_seed_tenant_desde_plantilla(v_t);
-  perform t.ok(t.cuenta(format('select count(*) from public.cuentas_contables where tenant_id = %s and codigo !~ ''^1\.1\.01\.''', v_t)) = 35
+  perform t.ok(t.cuenta(format('select count(*) from public.cuentas_contables where tenant_id = %s and codigo !~ ''^1\.1\.01\.''', v_t)) = 36
                and t.cuenta(format('select count(*) from public.categorias_finanzas where tenant_id = %s', v_t)) = 17,
                'volver a sembrar un hotel con plan de cuentas no cambia nada');
 end $$;
@@ -846,7 +846,7 @@ begin
     if v_pasada = 1 then
       v_cuentas := t.cuenta(format('select count(*) from public.cuentas_contables where tenant_id = %s', v_vacio));
       v_cats := t.cuenta(format('select count(*) from public.categorias_finanzas where tenant_id = %s', v_vacio));
-      perform t.ok(v_cuentas = 35 and v_cats = 17, 'el backfill da al hotel sin cuentas el plan y las categorias');
+      perform t.ok(v_cuentas = 36 and v_cats = 17, 'el backfill da al hotel sin cuentas el plan y las categorias');
     else
       perform t.ok(t.cuenta(format('select count(*) from public.cuentas_contables where tenant_id = %s', v_vacio)) = v_cuentas
                    and t.cuenta(format('select count(*) from public.categorias_finanzas where tenant_id = %s', v_vacio)) = v_cats,

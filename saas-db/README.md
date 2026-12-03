@@ -40,6 +40,7 @@ supabase/migrations/
   0029_alojamiento_por_habitacion    el alojamiento automatico del primer check-in se carga por habitacion
   0030_cajas_limite_plan     planes.max_cajas, caja.estado, tope por plan, RLS admin/gerente y fn_planes_publicos con max_cajas
   0031_planes_precios_landing  precios Basico/Pro, nombre con tilde y textos de modulos (SIFEN) de la nueva landing
+  0032_anticipos             anticipos de reserva, cuenta ANTICIPOS_CLIENTES y RPC registrar_anticipo / anular_anticipo
 supabase/seed.sql            catalogos minimos (solo desarrollo / respaldo)
 tests/aislamiento.sql        suite de aislamiento entre dos tenants (incluye finanzas)
 tests/planes.sql             suite de planes y suscripciones
@@ -49,6 +50,7 @@ tests/registro_publico.sql   suite del alta publica de hoteles
 tests/fecha_paraguay.sql     suite de hoy_py() y de las fechas de suscripcion y tarifas
 tests/cargos_extra.sql       suite de horarios, recargos de check-in/out y RPC atomicas
 tests/finanzas_plataforma.sql  suite de finanzas de plataforma (categorias, movimientos, resumen, MRR)
+tests/anticipos.sql           suite de anticipos (roles, turno, aislamiento, asientos, periodo cerrado, anulacion)
 ```
 
 ## Puesta en marcha
