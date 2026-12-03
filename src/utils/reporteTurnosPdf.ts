@@ -35,7 +35,7 @@ export function buildReporteTurnosPdf({ desde, hasta, presetLabel, data }: Repor
 
   autoTable(doc, {
     startY: 58,
-    head: [['Caja', 'Usuario', 'Apertura', 'Cierre', 'Inicial', 'Final', 'Facturado']],
+    head: [['Caja', 'Usuario', 'Apertura', 'Cierre', 'Inicial', 'Final', 'Facturado', 'Anticipos (neto)']],
     body: data.map((t) => [
       t.caja,
       t.usuario,
@@ -46,6 +46,7 @@ export function buildReporteTurnosPdf({ desde, hasta, presetLabel, data }: Repor
       formatGs(t.monto_inicial),
       t.monto_final === null ? '—' : formatGs(t.monto_final),
       `${formatGs(t.facturado)} (${t.cantidadFacturas})`,
+      formatGs(t.anticiposNeto),
     ]),
     headStyles: { fillColor: [59, 130, 246] },
     styles: { fontSize: 8 },

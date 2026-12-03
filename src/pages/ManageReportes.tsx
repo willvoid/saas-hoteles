@@ -90,7 +90,7 @@ export default function ManageReportes() {
       title={reporte === 'ingresos' ? 'Reportes · Ingresos' : 'Reportes · Turnos de caja'}
       description={
         reporte === 'ingresos'
-          ? 'Total ingresado y desglose por método de pago en el período seleccionado.'
+          ? 'Total ingresado, incluidos los anticipos, y desglose por método de pago en el período seleccionado.'
           : 'Aperturas y cierres de caja del período: quién abrió cada turno, con cuánto y qué facturó.'
       }
       actions={
@@ -183,7 +183,7 @@ export default function ManageReportes() {
             <div style={{ color: 'var(--text-secondary)' }}>No hay turnos abiertos en este período.</div>
           ) : (
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 720 }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 840 }}>
                 <thead>
                   <tr style={{ textAlign: 'left', color: 'var(--text-secondary)', fontSize: 14 }}>
                     <th style={{ padding: '8px 12px 8px 0', fontWeight: 500 }}>Caja</th>
@@ -192,7 +192,8 @@ export default function ManageReportes() {
                     <th style={{ padding: '8px 12px 8px 0', fontWeight: 500 }}>Cierre</th>
                     <th style={{ padding: '8px 12px 8px 0', fontWeight: 500 }}>Inicial</th>
                     <th style={{ padding: '8px 12px 8px 0', fontWeight: 500 }}>Final</th>
-                    <th style={{ padding: '8px 0', fontWeight: 500 }}>Facturado</th>
+                    <th style={{ padding: '8px 12px 8px 0', fontWeight: 500 }}>Facturado</th>
+                    <th style={{ padding: '8px 0', fontWeight: 500 }}>Anticipos (neto)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -221,12 +222,13 @@ export default function ManageReportes() {
                           formatGs(t.monto_final)
                         )}
                       </td>
-                      <td style={{ padding: '10px 0' }}>
+                      <td style={{ padding: '10px 12px 10px 0' }}>
                         <span style={{ fontWeight: 600 }}>{formatGs(t.facturado)}</span>
                         <span style={{ color: 'var(--text-secondary)', fontSize: 13, marginLeft: 6 }}>
                           ({t.cantidadFacturas})
                         </span>
                       </td>
+                      <td style={{ padding: '10px 0' }}>{formatGs(t.anticiposNeto)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -244,6 +246,9 @@ export default function ManageReportes() {
             <div style={{ fontSize: 32, fontWeight: 700 }}>{formatGs(data.total)}</div>
             <div style={{ color: 'var(--text-secondary)', marginTop: 4 }}>
               {data.cantidadFacturas} {data.cantidadFacturas === 1 ? 'factura' : 'facturas'}
+            </div>
+            <div style={{ color: 'var(--text-secondary)', fontSize: 13, marginTop: 4 }}>
+              Incluye anticipos cobrados menos devoluciones.
             </div>
           </div>
 

@@ -24,15 +24,19 @@ export interface TurnoReporte {
   /** null si el turno sigue abierto: la columna es NOT NULL y guarda un 0
    *  placeholder hasta el arqueo, que no es un monto real de cierre. */
   monto_final: number | null;
-  /** Total facturado durante el turno, excluyendo anuladas. */
+  /** Total facturado durante el turno, excluyendo anuladas y neto de los
+   *  anticipos aplicados (ese dinero entró con el recibo). */
   facturado: number;
   cantidadFacturas: number;
+  /** Anticipos cobrados en el turno menos devoluciones hechas en el turno. */
+  anticiposNeto: number;
 }
 
 const SIN_ESPECIFICAR = 'Sin especificar';
 
 interface FacturaIngresoRow {
   total_general: number | string | null;
+  anticipo_aplicado: number | string | null;
   fk_modo_pago: number | null;
   modo_pago: { descripcion: string } | null;
 }
@@ -40,6 +44,18 @@ interface FacturaIngresoRow {
 interface FacturaTurnoRow {
   fk_turno: number | null;
   total_general: number | string | null;
+  anticipo_aplicado: number | string | null;
+}
+
+/** Fila de `anticipos` o de `anticipo_movimientos` usada en los reportes. */
+interface AnticipoMontoRow {
+  monto: number | string | null;
+  modo_pago: { descripcion: string } | null;
+}
+
+interface AnticipoTurnoRow {
+  fk_turno: number | null;
+  monto: number | string | null;
 }
 
 interface TurnoRow {
@@ -83,9 +99,20 @@ function localMidnightToUtcIso(iso: string): string {
   return new Date(y, m - 1, d).toISOString();
 }
 
+/** Lo que una factura cobró de nuevo: los anticipos aplicados ya se contaron. */
+function netoFactura(f: { total_general: number | string | null; anticipo_aplicado: number | string | null }): number {
+  return (Number(f.total_general) || 0) - (Number(f.anticipo_aplicado) || 0);
+}
+
 export const reporteService = {
-  // Ingresos emitidos entre [desde, hasta] (ambos inclusive), excluyendo
-  // facturas anuladas y las de crédito (no son efectivo cobrado), totalizados y agrupados por método de pago.
+  // Dinero cobrado entre [desde, hasta] (ambos inclusive), totalizado y
+  // agrupado por método de pago:
+  //   - facturas contado no anuladas, netas de los anticipos aplicados (las de
+  //     crédito no son efectivo cobrado);
+  //   - más los recibos de anticipo no anulados, menos las devoluciones, cada
+  //     uno por su propia `fecha` y método. La aplicación y la retención no
+  //     mueven dinero.
+  // `cantidad` cuenta solo facturas.
   //
   // `fecha_emision` puede ser `date` o `timestamp` según la columna real;
   // por eso el filtro es .gte(desde) + .lt(díaSiguienteDeHasta) en vez de
@@ -93,7 +120,7 @@ export const reporteService = {
   async getIngresos(desde: string, hasta: string): Promise<ReporteIngresos> {
     const { data, error } = await supabase
       .from('facturas')
-      .select('total_general, fk_modo_pago, modo_pago:modo_pago(descripcion)')
+      .select('total_general, anticipo_aplicado, fk_modo_pago, modo_pago:modo_pago(descripcion)')
       .neq('estado', 'ANULADA')
       // Credit invoices are not cash received; collections are reported by
       // the finance module.
@@ -103,19 +130,44 @@ export const reporteService = {
 
     if (error) throw error;
 
+    // `fecha` es una columna `date`: los días locales se comparan tal cual.
+    const { data: recibos, error: recibosError } = await supabase
+      .from('anticipos')
+      .select('monto, modo_pago:modo_pago(descripcion)')
+      .neq('estado', 'ANULADO')
+      .gte('fecha', desde)
+      .lte('fecha', hasta);
+    if (recibosError) throw recibosError;
+
+    const { data: devoluciones, error: devolucionesError } = await supabase
+      .from('anticipo_movimientos')
+      .select('monto, modo_pago:modo_pago(descripcion)')
+      .eq('tipo', 'DEVOLUCION')
+      .neq('estado', 'ANULADO')
+      .gte('fecha', desde)
+      .lte('fecha', hasta);
+    if (devolucionesError) throw devolucionesError;
+
     const facturas = (data ?? []) as unknown as FacturaIngresoRow[];
     const porMetodoMap = new Map<string, { total: number; cantidad: number }>();
     let total = 0;
 
-    for (const f of facturas) {
-      const monto = Number(f.total_general) || 0;
-      const metodo = f.modo_pago?.descripcion || SIN_ESPECIFICAR;
+    const sumar = (modoPago: { descripcion: string } | null, monto: number, cantidad: number) => {
+      const metodo = modoPago?.descripcion || SIN_ESPECIFICAR;
 
       total += monto;
       const acc = porMetodoMap.get(metodo) ?? { total: 0, cantidad: 0 };
       acc.total += monto;
-      acc.cantidad += 1;
+      acc.cantidad += cantidad;
       porMetodoMap.set(metodo, acc);
+    };
+
+    for (const f of facturas) sumar(f.modo_pago, netoFactura(f), 1);
+    for (const r of (recibos ?? []) as unknown as AnticipoMontoRow[]) {
+      sumar(r.modo_pago, Number(r.monto) || 0, 0);
+    }
+    for (const d of (devoluciones ?? []) as unknown as AnticipoMontoRow[]) {
+      sumar(d.modo_pago, -(Number(d.monto) || 0), 0);
     }
 
     const porMetodo = Array.from(porMetodoMap.entries())
@@ -126,7 +178,8 @@ export const reporteService = {
   },
 
   // Turnos de caja abiertos dentro de [desde, hasta], con quién los abrió, en
-  // qué caja, los montos declarados y cuánto se facturó durante cada uno.
+  // qué caja, los montos declarados, cuánto se facturó durante cada uno y los
+  // anticipos netos que movió.
   //
   // Hasta ahora estos datos no se podían ver en ninguna pantalla: una vez
   // cerrado el turno, la fila quedaba en la tabla pero invisible desde la UI
@@ -155,20 +208,48 @@ export const reporteService = {
 
     // Lo facturado por turno se resuelve en una sola query para todos los
     // turnos del rango y se agrupa en memoria, en vez de una consulta por fila.
+    const idsTurno = turnos.map((t) => t.id_turno);
     const { data: facturas, error: facturasError } = await supabase
       .from('facturas')
-      .select('fk_turno, total_general')
+      .select('fk_turno, total_general, anticipo_aplicado')
       .neq('estado', 'ANULADA')
       .eq('condicion_venta', CONDICION_VENTA_CONTADO)
-      .in('fk_turno', turnos.map((t) => t.id_turno));
+      .in('fk_turno', idsTurno);
 
     if (facturasError) throw facturasError;
+
+    const { data: recibos, error: recibosError } = await supabase
+      .from('anticipos')
+      .select('fk_turno, monto')
+      .neq('estado', 'ANULADO')
+      .in('fk_turno', idsTurno);
+    if (recibosError) throw recibosError;
+
+    // La devolución cuenta en el turno que la pagó, no en el que cobró el recibo.
+    const { data: devoluciones, error: devolucionesError } = await supabase
+      .from('anticipo_movimientos')
+      .select('fk_turno, monto')
+      .eq('tipo', 'DEVOLUCION')
+      .neq('estado', 'ANULADO')
+      .in('fk_turno', idsTurno);
+    if (devolucionesError) throw devolucionesError;
+
+    const anticiposPorTurno = new Map<number, number>();
+    const sumarAnticipos = (rows: unknown, signo: 1 | -1) => {
+      for (const row of (rows ?? []) as AnticipoTurnoRow[]) {
+        if (row.fk_turno == null) continue;
+        const previo = anticiposPorTurno.get(row.fk_turno) ?? 0;
+        anticiposPorTurno.set(row.fk_turno, previo + signo * (Number(row.monto) || 0));
+      }
+    };
+    sumarAnticipos(recibos, 1);
+    sumarAnticipos(devoluciones, -1);
 
     const porTurno = new Map<number, { total: number; cantidad: number }>();
     for (const f of (facturas ?? []) as FacturaTurnoRow[]) {
       if (f.fk_turno == null) continue;
       const acc = porTurno.get(f.fk_turno) ?? { total: 0, cantidad: 0 };
-      acc.total += Number(f.total_general) || 0;
+      acc.total += netoFactura(f);
       acc.cantidad += 1;
       porTurno.set(f.fk_turno, acc);
     }
@@ -192,6 +273,7 @@ export const reporteService = {
         monto_final: abierto ? null : Number(t.monto_final) || 0,
         facturado: facturado.total,
         cantidadFacturas: facturado.cantidad,
+        anticiposNeto: anticiposPorTurno.get(t.id_turno) ?? 0,
       };
     });
   },

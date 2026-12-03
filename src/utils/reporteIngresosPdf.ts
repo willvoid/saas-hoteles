@@ -37,9 +37,10 @@ export function buildReporteIngresosPdf({ desde, hasta, presetLabel, data }: Rep
     14,
     56
   );
+  doc.text('Incluye anticipos cobrados menos devoluciones', 14, 62);
 
   autoTable(doc, {
-    startY: 64,
+    startY: 68,
     head: [['Método de pago', 'Facturas', 'Total']],
     body: data.porMetodo.map((row) => [row.metodo, String(row.cantidad), formatGs(row.total)]),
     headStyles: { fillColor: [59, 130, 246] },
