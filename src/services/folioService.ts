@@ -171,16 +171,30 @@ export const folioService = {
   },
 
   // Cerrar un folio
+  // Check-out already closes the folio in the database, and RLS hides closed
+  // folios from reception updates, so the update can legitimately match no row.
   async closeFolio(id_folio: number) {
     const { data, error } = await supabase
       .from('folios')
       .update({ estado: 'cerrado' })
       .eq('id_folio', id_folio)
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
-    return data;
+    if (data) return data;
+
+    const { data: actual, error: readError } = await supabase
+      .from('folios')
+      .select()
+      .eq('id_folio', id_folio)
+      .single();
+
+    if (readError) throw readError;
+    if (actual?.estado?.trim().toLowerCase() !== 'cerrado') {
+      throw new Error('No se pudo cerrar el folio.');
+    }
+    return actual;
   },
 
   // Reabrir un folio cerrado (sólo admin/gerente, gateado además por la

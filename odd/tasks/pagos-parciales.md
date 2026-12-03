@@ -1,0 +1,42 @@
+# pagos-parciales
+
+Branch: `feat/pagos-parciales` (from `main` at f7319b1).
+Approved plan (full design): `C:\Users\Windows 11\.claude\plans\quiero-una-funci-n-para-encapsulated-koala-of-5f8df0fd-3670-43c0-92ab-13cbeb9bc42a.md`
+
+## Objective
+Guests can pay part of the total before check-out. Each payment gets an internal receipt; one final invoice for the full total applies the advances and charges only the balance.
+
+## Problem / why
+Money can only be recorded when the final invoice is issued, always for the full total.
+
+## Decisions
+- User: internal receipt per payment, single final invoice. On cancellation with advances, admin/gerente chooses refund or retain.
+- Approved defaults: from reservation creation until invoicing; all plans; any operational role with its own open shift registers; only admin/gerente annul, refund, retain; excess stays refundable; no reversal of refunds/retentions in v1.
+- Advances link to the reservation (not the folio) and cover every charge of its folios.
+
+## Constraints
+- Supabase calls only in `services/`; UI text in Spanish; amounts are whole guaranies.
+- No remote migration, push or PR without separate authorization.
+- Tasks 2-7 must be released together.
+- Before release: accountant must confirm VAT treatment of advances and of retained penalties.
+
+## Authorized scope
+`saas-db/supabase/migrations/0032*`-`0034*`, `saas-db/tests/anticipos.sql`, `saas-db/README.md`, `src/**`.
+
+## Tasks
+- [x] T1 Fix `closeFolio` failing when check-out already closed the folio (vitest, RED first). RED 2 failed, GREEN 4/4; npm test 728/728; tsc 17 errors (baseline). Route: inline.
+- [ ] T2 0032: tables, RLS, account, ledger origins, register/annul RPCs, SQL tests.
+- [ ] T3 0033: invoice triggers, refund, guard, cancellation RPC, SQL tests.
+- [ ] T4 Types, utils, service, invoice form, invoice detail, ticket.
+- [ ] T5 Reports and PDF.
+- [ ] T6 Panel, form and receipt in reservation and folio; balance in folio list and selector.
+- [ ] T7 Refund and cancellation dialogs, README.
+
+## Checks
+`npm test`, `npm run build`, `npm run lint`, `tsc` against baseline; SQL suites on a throwaway PostgreSQL 17.
+
+## Delivery
+Forecast: well over 400 authored lines. Strategy: ask-on-risk; chain strategy `feature-branch-chain` (user choice).
+
+## Progress / evidence
+T1 done. Next: T2.
