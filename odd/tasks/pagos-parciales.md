@@ -28,7 +28,7 @@ Money can only be recorded when the final invoice is issued, always for the full
 - [x] T2 0032: tables, RLS, account, ledger origins, register/annul RPCs, SQL tests. Commit 29ea8a7; also updated account counts in `finanzas.sql`. Route: delegated writer.
 - [x] T3 0033: invoice triggers, refund, guard, cancellation RPC, SQL tests. Route: delegated writer.
 - [x] T4 Types, utils, service, invoice form, invoice detail, ticket. Commit 1694a4d. Route: delegated writer.
-- [ ] T5 Reports and PDF.
+- [x] T5 Reports and PDF. Commit b7f9036. Route: delegated writer.
 - [ ] T6 Panel, form and receipt in reservation and folio; balance in folio list and selector.
 - [ ] T7 Refund and cancellation dialogs, README.
 
@@ -49,3 +49,5 @@ T2 committed as 29ea8a7.
 T3: `anticipos.sql` RED (`function "public.devolver_anticipo(...)" does not exist`, after the 88 T2 checks), then GREEN 164 ok. With 0033 re-applied once: anticipos 164, finanzas 712, cargos_extra 130, aislamiento 226, cajas 20, planes 24 ok (throwaway PG17). Two real sessions: invoice vs invoice, refund vs invoice and invoice vs refund each block and the second is rejected. Receipts taken before the hotel had a chart debit their fund (not ANTICIPOS_CLIENTES) when consumed. Not tested: real Supabase/PostgREST, browser. Next: T4.
 
 T4: vitest RED (missing `anticipos`/`anticipoService` modules, 5 new `facturaService` cases failing), then GREEN; npm test 745/745; build ok; tsc 17 errors (baseline); eslint on changed files leaves only 2 pre-existing `set-state-in-effect` errors (FacturaDetail, FacturaForm); GGA passed. Not tested: browser, real Supabase. Found by reading, not changed: when reception annuls an invoice, RLS `folios_reapertura_admin_gerente` makes the folio reopen in `anularFactura` match no row without error, so the folio stays closed (still billable from "Facturar folio existente"). Next: T5.
+
+T5: vitest RED (5 failed, 3 passed), then GREEN 8/8; npm test 750/750; build ok; tsc 17 errors (baseline); eslint on changed files clean; GGA passed. Income is total_general - anticipo_aplicado of contado invoices plus non-annulled receipts minus DEVOLUCION movements; shifts add "Anticipos (neto)"; credit invoices stay excluded. The report queries have no pagination (as before), so a PostgREST row limit would truncate them silently. Not tested: browser, real Supabase/PostgREST (including the modo_pago embed on the advance tables). Next: T6.
