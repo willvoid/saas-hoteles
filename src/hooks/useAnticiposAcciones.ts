@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { anticipoService } from '../services/anticipoService';
-import { validarAnticipoForm } from '../utils/anticipos';
-import type { AnticipoFormValores } from '../utils/anticipos';
+import { validarAnticipoForm, validarCancelacionForm, validarDevolucionForm } from '../utils/anticipos';
+import type { AnticipoFormValores, CancelacionFormValores, DevolucionFormValores } from '../utils/anticipos';
 import { mensajeDeError } from '../utils/facturaCredito';
 import { parseMonto } from '../utils/finanzasForm';
 import type { Anticipo } from '../types/anticipo';
@@ -71,4 +71,55 @@ export function useAnularAnticipo(onAnulado: () => void) {
   };
 
   return { anular, error, saving, limpiarError: () => setError(null), ocupado: () => enCurso.current };
+}
+
+export function useDevolverAnticipo(idAnticipo: number, saldo: number, onDevuelto: () => void) {
+  const { enCurso, saving, error, enviar } = useEnvioUnico();
+  const [errores, setErrores] = useState<ReturnType<typeof validarDevolucionForm>>({});
+
+  const devolver = async (valores: DevolucionFormValores, idTurno: number) => {
+    if (enCurso.current) return;
+    const encontrados = validarDevolucionForm(valores, saldo);
+    setErrores(encontrados);
+    if (Object.keys(encontrados).length > 0) return;
+    await enviar(async () => {
+      await anticipoService.devolverAnticipo({
+        id: idAnticipo,
+        monto: parseMonto(valores.monto),
+        fk_modo_pago: Number(valores.fk_modo_pago),
+        fk_turno: idTurno,
+        motivo: valores.motivo.trim(),
+      });
+      onDevuelto();
+    }, 'No se pudo registrar la devolución.');
+  };
+
+  return { devolver, errores, error, saving, ocupado: () => enCurso.current };
+}
+
+export function useCancelarConAnticipos(idReserva: number, onCancelada: () => void) {
+  const { enCurso, saving, error, enviar } = useEnvioUnico();
+  const [errores, setErrores] = useState<ReturnType<typeof validarCancelacionForm>>({});
+
+  const cancelar = async (valores: CancelacionFormValores, idTurno: number | null) => {
+    if (enCurso.current) return;
+    const encontrados = validarCancelacionForm(valores);
+    setErrores(encontrados);
+    const { accion } = valores;
+    if (!accion || Object.keys(encontrados).length > 0) return;
+    const devuelve = accion === 'DEVOLVER';
+    if (devuelve && idTurno === null) return;
+    await enviar(async () => {
+      await anticipoService.cancelarReservaConAnticipos({
+        fk_reserva: idReserva,
+        accion,
+        motivo: valores.motivo.trim(),
+        fk_modo_pago: devuelve ? Number(valores.fk_modo_pago) : null,
+        fk_turno: devuelve ? idTurno : null,
+      });
+      onCancelada();
+    }, 'No se pudo cancelar la reserva.');
+  };
+
+  return { cancelar, errores, error, saving, ocupado: () => enCurso.current };
 }

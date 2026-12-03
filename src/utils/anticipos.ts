@@ -1,6 +1,7 @@
 // Pure rules for advance payments. The database recomputes the applied amount
 // and rejects a stale one; these helpers mirror its rule for the UI.
 import { parseMonto } from './finanzasForm';
+import type { AccionCancelacion } from '../types/anticipo';
 
 /** Same text the invoice trigger raises (0033). */
 export const MENSAJE_ANTICIPOS_CAMBIARON = 'Los anticipos cambiaron; actualice e intente de nuevo.';
@@ -128,7 +129,7 @@ export function validarAnticipoForm(
 ): Partial<Record<keyof AnticipoFormValores, string>> {
   const errores: Partial<Record<keyof AnticipoFormValores, string>> = {};
   if (!(parseMonto(valores.monto) > 0)) errores.monto = 'Ingresá un monto mayor a cero.';
-  if (!valores.fk_modo_pago) errores.fk_modo_pago = 'Elegí un modo de pago.';
+  if (!valores.fk_modo_pago) errores.fk_modo_pago = FALTA_MODO_PAGO;
   return errores;
 }
 
@@ -167,4 +168,50 @@ export function enLotes(ids: number[], tamano: number): number[][] {
   return Array.from({ length: Math.ceil(unicos.length / tamano) }, (_, i) =>
     unicos.slice(i * tamano, (i + 1) * tamano),
   );
+}
+
+// ── Refund and cancellation ─────────────────────────────────────────────────
+
+/** Mirrors devolver_anticipo; the open shift is checked by the database. */
+export function puedeDevolverRecibo(recibo: ReciboMinimo, role: string): boolean {
+  return (role === 'admin' || role === 'gerente') && recibo.estado === 'REGISTRADO' && Number(recibo.saldo) > 0;
+}
+
+const FALTA_MODO_PAGO = 'Elegí un modo de pago.';
+const FALTA_MOTIVO = 'Indicá el motivo.';
+
+export interface DevolucionFormValores extends AnticipoFormValores {
+  motivo: string;
+}
+
+export function validarDevolucionForm(
+  valores: DevolucionFormValores,
+  saldo: number,
+): Partial<Record<keyof DevolucionFormValores, string>> {
+  const errores: Partial<Record<keyof DevolucionFormValores, string>> = validarAnticipoForm(valores);
+  if (parseMonto(valores.monto) > saldo) errores.monto = 'El monto supera el saldo disponible del recibo.';
+  if (!valores.motivo.trim()) errores.motivo = FALTA_MOTIVO;
+  return errores;
+}
+
+export interface CancelacionFormValores {
+  accion: AccionCancelacion | '';
+  fk_modo_pago: number | '';
+  motivo: string;
+}
+
+export function validarCancelacionForm(
+  valores: CancelacionFormValores,
+): Partial<Record<keyof CancelacionFormValores, string>> {
+  const errores: Partial<Record<keyof CancelacionFormValores, string>> = {};
+  if (!valores.accion) errores.accion = 'Elegí qué hacer con los pagos.';
+  if (valores.accion === 'DEVOLVER' && !valores.fk_modo_pago) errores.fk_modo_pago = FALTA_MODO_PAGO;
+  if (!valores.motivo.trim()) errores.motivo = FALTA_MOTIVO;
+  return errores;
+}
+
+/** Cash is offered by default. */
+export function modoPagoPorDefecto(modos: { id_modo_pago: number; descripcion: string | null }[]): number | '' {
+  const efectivo = modos.find((m) => (m.descripcion || '').toLowerCase() === 'efectivo');
+  return efectivo?.id_modo_pago ?? modos[0]?.id_modo_pago ?? '';
 }

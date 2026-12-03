@@ -12,6 +12,10 @@ import {
   sumarSaldos,
   totalCargos,
   validarAnticipoForm,
+  modoPagoPorDefecto,
+  puedeDevolverRecibo,
+  validarCancelacionForm,
+  validarDevolucionForm,
   MENSAJE_ANTICIPOS_CAMBIARON,
 } from './anticipos';
 
@@ -167,5 +171,58 @@ describe('folio list balances', () => {
   it('splits ids into batches without duplicates', () => {
     expect(enLotes([1, 2, 2, 3], 2)).toEqual([[1, 2], [3]]);
     expect(enLotes([], 2)).toEqual([]);
+  });
+});
+
+describe('puedeDevolverRecibo', () => {
+  it('allows only admin or gerente while the receipt has balance', () => {
+    expect(puedeDevolverRecibo(recibo(100, 100), 'admin')).toBe(true);
+    expect(puedeDevolverRecibo(recibo(100, 40), 'gerente')).toBe(true);
+    expect(puedeDevolverRecibo(recibo(100, 40), 'recepcionista')).toBe(false);
+    expect(puedeDevolverRecibo(recibo(100, 0), 'admin')).toBe(false);
+    expect(puedeDevolverRecibo(recibo(100, 100, { estado: 'ANULADO' }), 'admin')).toBe(false);
+  });
+});
+
+describe('validarDevolucionForm', () => {
+  const valores = { monto: '500', fk_modo_pago: 1 as const, motivo: 'excedente' };
+
+  it('requires amount, payment method and reason', () => {
+    expect(validarDevolucionForm({ monto: '', fk_modo_pago: '', motivo: '  ' }, 1000)).toEqual({
+      monto: 'Ingresá un monto mayor a cero.',
+      fk_modo_pago: 'Elegí un modo de pago.',
+      motivo: 'Indicá el motivo.',
+    });
+  });
+
+  it('accepts up to the available balance and no more', () => {
+    expect(validarDevolucionForm(valores, 500)).toEqual({});
+    expect(validarDevolucionForm(valores, 499).monto).toBe('El monto supera el saldo disponible del recibo.');
+  });
+});
+
+describe('validarCancelacionForm', () => {
+  it('requires an action and a reason', () => {
+    expect(validarCancelacionForm({ accion: '', fk_modo_pago: '', motivo: '' })).toEqual({
+      accion: 'Elegí qué hacer con los pagos.',
+      motivo: 'Indicá el motivo.',
+    });
+  });
+
+  it('requires a payment method only to refund', () => {
+    expect(validarCancelacionForm({ accion: 'RETENER', fk_modo_pago: '', motivo: 'no show' })).toEqual({});
+    expect(validarCancelacionForm({ accion: 'DEVOLVER', fk_modo_pago: '', motivo: 'viaje' })).toEqual({
+      fk_modo_pago: 'Elegí un modo de pago.',
+    });
+  });
+});
+
+describe('modoPagoPorDefecto', () => {
+  const modos = [{ id_modo_pago: 1, descripcion: 'Tarjeta' }, { id_modo_pago: 2, descripcion: 'Efectivo' }];
+
+  it('offers cash, then the first method, then nothing', () => {
+    expect(modoPagoPorDefecto(modos)).toBe(2);
+    expect(modoPagoPorDefecto(modos.slice(0, 1))).toBe(1);
+    expect(modoPagoPorDefecto([])).toBe('');
   });
 });

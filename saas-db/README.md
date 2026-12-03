@@ -410,8 +410,7 @@ los triggers de `facturas`. Todos los planes.
 - Un recibo cobrado antes de que el hotel tuviera plan de cuentas no tiene asiento:
   al aplicarlo, devolverlo o retenerlo se debita el fondo que lo recibio en lugar de
   `ANTICIPOS_CLIENTES`.
-- **Publicar junto con el frontend:** con anticipos activos, una version anterior de la
-  app no puede facturar esos folios.
+- Con anticipos activos, una version anterior de la app no puede facturar esos folios.
 
 | Evento | Debe | Haber |
 |---|---|---|
@@ -419,6 +418,21 @@ los triggers de `facturas`. Todos los planes.
 | Factura de contado / credito | `ANTICIPOS_CLIENTES` (aplicado) y Fondo / `CXC_CLIENTES` (resto) | ventas e IVA por el total |
 | Devolver | `ANTICIPOS_CLIENTES` | Fondo |
 | Retener | `ANTICIPOS_CLIENTES` | `OTROS_INGRESOS` |
+
+#### Como funciona en la app
+
+1. **Cobro:** desde la reserva (pestana Folio) o desde el folio se usa "Registrar pago"
+   con el turno de caja propio abierto. Se entrega un recibo interno, no valido como factura.
+2. **Factura:** al facturar el folio se emite una sola factura por el total, que descuenta
+   lo pagado y cobra solo el saldo.
+3. **Devolucion:** admin o gerente usa "Devolver" en un recibo con saldo (monto, modo de
+   pago y motivo, con su turno abierto). Tambien despues de facturar, para el excedente.
+4. **Cancelacion:** si la reserva tiene saldo, admin o gerente elige devolver o retener
+   (con motivo); los demas roles ven que deben pedirlo. Sin saldo, se cancela como siempre.
+   Si el saldo no se puede leer, la app no cancela.
+
+**Publicacion:** `0032_anticipos` y `0033_anticipos_factura` se aplican y publican juntas,
+en el mismo momento que el frontend. Ninguna de las tres partes sale sola.
 
 ### Cierre mensual
 

@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Ban, Plus, Printer } from 'lucide-react';
+import { Ban, Plus, Printer, Undo2 } from 'lucide-react';
 import AnticipoFormModal from './AnticipoFormModal';
 import ReciboAnticipo from './ReciboAnticipo';
+import DevolucionModal from './DevolucionModal';
 import { ConfirmarAnulacionModal } from '../finanzas/ConfirmarAnulacionModal';
 import { useAnticipos } from '../../hooks/useAnticipos';
 import { useAnularAnticipo } from '../../hooks/useAnticiposAcciones';
-import { calcularResumen, estadoRecibo, puedeAnularRecibo } from '../../utils/anticipos';
+import { calcularResumen, estadoRecibo, puedeAnularRecibo, puedeDevolverRecibo } from '../../utils/anticipos';
 import { formatGs } from '../../utils/currency';
 import { normalizeRole } from '../../utils/permissions';
 import type { ReciboConDetalle } from '../../types/anticipo';
@@ -22,7 +23,7 @@ interface AnticiposPanelProps {
   version?: string | number;
 }
 
-/** Advance payments of a reservation: summary, receipts, register and annul. */
+/** Advance payments of a reservation: summary, receipts, register, refund and annul. */
 export default function AnticiposPanel({
   idReserva,
   idUsuario,
@@ -37,6 +38,7 @@ export default function AnticiposPanel({
   const [idRecibo, setIdRecibo] = useState<number | null>(null);
   const [aAnular, setAAnular] = useState<ReciboConDetalle | null>(null);
   const [motivo, setMotivo] = useState('');
+  const [aDevolver, setADevolver] = useState<ReciboConDetalle | null>(null);
   const role = normalizeRole(cargo);
   const resumen = calcularResumen(folios, recibos, totalEstimado);
   const recibo = recibos.find((r) => r.id === idRecibo);
@@ -93,6 +95,9 @@ export default function AnticiposPanel({
           {resumen.facturado && (
             <p className="fin-hint">La reserva ya tiene una factura emitida: el saldo se liquida en la factura.</p>
           )}
+          {resumen.facturado && recibos.some((r) => r.estado === 'REGISTRADO' && Number(r.saldo) > 0) && (
+            <p className="fin-hint">Quedan pagos sin usar: un administrador o gerente puede devolverlos.</p>
+          )}
           {!resumen.facturado && resumen.aFavor > 0 && (
             <p className="fin-hint">A favor del huésped: {formatGs(resumen.aFavor)}.</p>
           )}
@@ -127,6 +132,11 @@ export default function AnticiposPanel({
                           <button type="button" className="btn-ghost" onClick={() => setIdRecibo(r.id)}>
                             <Printer size={14} /> Recibo
                           </button>
+                          {puedeDevolverRecibo(r, role) && (
+                            <button type="button" className="btn-ghost" onClick={() => setADevolver(r)}>
+                              <Undo2 size={14} /> Devolver
+                            </button>
+                          )}
                           {!soloLectura && puedeAnularRecibo(r, role) && (
                             <button type="button" className="btn-ghost" onClick={() => abrirAnulacion(r)}>
                               <Ban size={14} /> Anular
@@ -151,6 +161,18 @@ export default function AnticiposPanel({
           onSaved={(anticipo) => {
             setRegistrando(false);
             setIdRecibo(anticipo.id);
+            recargar();
+          }}
+        />
+      )}
+
+      {aDevolver && (
+        <DevolucionModal
+          recibo={aDevolver}
+          idUsuario={idUsuario}
+          onClose={() => setADevolver(null)}
+          onDevuelto={() => {
+            setADevolver(null);
             recargar();
           }}
         />
