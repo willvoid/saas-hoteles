@@ -11,6 +11,8 @@ import { cajaService } from '../services/cajaService';
 import { facturaService } from '../services/facturaService';
 import { folioService } from '../services/folioService';
 import { calcularTotales, calcularVuelto } from '../utils/facturaTotals';
+import { calcularAplicacion, esErrorAnticiposCambiaron } from '../utils/anticipos';
+import { useAnticiposFactura } from '../hooks/useAnticiposFactura';
 import {
   mensajeDeError,
   puedeFacturarACredito,
@@ -290,21 +292,25 @@ export default function FacturaForm({ currentUser, onBack, onCreated, onGoToCaja
     return clientes.filter((c) => permitidos.has(Number(c.id_cliente)));
   }, [clientes, clientesConFolios, folioForzado, origenManual]);
 
-  const esCredito = creditoHabilitado && condicion === CONDICION_VENTA_CREDITO;
-
-  // Credit collects nothing at issue, so cash/change never apply to it.
-  const modoEsEfectivo = useMemo(() => {
-    if (esCredito) return false;
-    const modo = modosPago.find((m) => m.id_modo_pago === fkModoPago);
-    return (modo?.descripcion || '').toLowerCase() === 'efectivo';
-  }, [modosPago, fkModoPago, esCredito]);
-
   const totales = useMemo(() => calcularTotales(lineas), [lineas]);
 
-  const vuelto = useMemo(
-    () => (modoEsEfectivo ? calcularVuelto(Number(efectivo) || 0, totales.total_general) : 0),
-    [modoEsEfectivo, efectivo, totales.total_general],
+  // Advances of the folio's reservation; a direct sale only warns about them.
+  const anticipos = useAnticiposFactura(
+    folioActivo ? Number(folioActivo) : null,
+    !modoFolio && fkCliente ? Number(fkCliente) : null,
   );
+  const { aplicado, aCobrar, cubierto } = calcularAplicacion(totales.total_general, anticipos.disponible);
+
+  // With nothing left to collect there is no credit to grant: forced contado.
+  const esCredito = creditoHabilitado && !cubierto && condicion === CONDICION_VENTA_CREDITO;
+
+  // Credit collects nothing at issue, so cash/change never apply to it; neither
+  // does an invoice fully covered by advances.
+  const modoSeleccionado = modosPago.find((m) => m.id_modo_pago === fkModoPago);
+  const modoEsEfectivo =
+    !esCredito && !cubierto && (modoSeleccionado?.descripcion || '').toLowerCase() === 'efectivo';
+
+  const vuelto = modoEsEfectivo ? calcularVuelto(Number(efectivo) || 0, aCobrar) : 0;
 
   const addLineaConcepto = (idConcepto: number) => {
     const c = conceptos.find((x) => x.id_concepto === idConcepto);
@@ -554,6 +560,15 @@ export default function FacturaForm({ currentUser, onBack, onCreated, onGoToCaja
       setError('No hay un turno de caja abierto.');
       return;
     }
+    if (anticipos.cargando) {
+      setError('Los anticipos todavía se están cargando; intente de nuevo.');
+      return;
+    }
+    if (anticipos.error) {
+      setError(anticipos.error);
+      anticipos.recargar();
+      return;
+    }
 
     // Todo junto y no de a uno: así el foco va al primer problema de la
     // pantalla y el usuario ve de una todos los campos a corregir.
@@ -579,8 +594,8 @@ export default function FacturaForm({ currentUser, onBack, onCreated, onGoToCaja
         errores.efectivo = 'Ingresá el efectivo recibido.';
       } else if (Number(efectivo) <= 0) {
         errores.efectivo = 'El efectivo recibido debe ser mayor a cero.';
-      } else if (Number(efectivo) < totales.total_general) {
-        errores.efectivo = `El efectivo recibido no puede ser menor al total a pagar (${formatGs(totales.total_general)}).`;
+      } else if (Number(efectivo) < aCobrar) {
+        errores.efectivo = `El efectivo recibido no puede ser menor al total a pagar (${formatGs(aCobrar)}).`;
       }
     }
 
@@ -605,10 +620,13 @@ export default function FacturaForm({ currentUser, onBack, onCreated, onGoToCaja
         condicion_venta: esCredito ? CONDICION_VENTA_CREDITO : CONDICION_VENTA_CONTADO,
         fecha_vencimiento: esCredito ? fechaVencimiento || null : null,
         lineas: lineasAFacturar,
+        anticipoEsperado: folioActivo ? aplicado : undefined,
       });
       onCreated(factura.id_factura);
     } catch (err: unknown) {
       setError(mensajeDeError(err, 'No se pudo emitir la factura.'));
+      // Stale amount: show the current balance before the next attempt.
+      if (esErrorAnticiposCambiaron(err)) anticipos.recargar();
     } finally {
       setSaving(false);
     }
@@ -702,6 +720,12 @@ export default function FacturaForm({ currentUser, onBack, onCreated, onGoToCaja
               </p>
             )}
             {fieldErrors.cliente && <span style={errorEnCampo}>{fieldErrors.cliente}</span>}
+            {anticipos.pendienteCliente > 0 && (
+              <p style={{ color: COLORS.warningLight, fontSize: 13, marginTop: 8 }}>
+                Este cliente tiene anticipos sin usar por {formatGs(anticipos.pendienteCliente)}. Solo se
+                descuentan al facturar el folio de su reserva.
+              </p>
+            )}
           </div>
 
           {origenManual === 'folio' && !folioForzado && (
@@ -843,6 +867,8 @@ export default function FacturaForm({ currentUser, onBack, onCreated, onGoToCaja
           )}
         </div>
 
+        {anticipos.error && <div className="status-message status-error">{anticipos.error}</div>}
+
         <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
           <div style={{ ...panelStyle, flex: '1 1 280px' }}>
             <h3 className="section-title" style={{ marginTop: 0 }}>Pago</h3>
@@ -861,6 +887,7 @@ export default function FacturaForm({ currentUser, onBack, onCreated, onGoToCaja
                     type="button"
                     className={esCredito ? 'btn-primary-sm' : 'btn-ghost'}
                     onClick={() => handleCondicionChange(CONDICION_VENTA_CREDITO)}
+                    disabled={cubierto}
                   >
                     Crédito
                   </button>
@@ -886,6 +913,11 @@ export default function FacturaForm({ currentUser, onBack, onCreated, onGoToCaja
                   La factura queda con saldo pendiente hasta que se registren los cobros.
                 </p>
               </div>
+            )}
+            {cubierto && (
+              <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
+                Los anticipos cubren el total: no hay nada que cobrar. La factura se emite al contado.
+              </p>
             )}
             {!esCredito && (
             <div className="input-group">
@@ -936,6 +968,18 @@ export default function FacturaForm({ currentUser, onBack, onCreated, onGoToCaja
               <dd style={{ margin: 0, textAlign: 'right', fontWeight: 700, fontSize: 18, paddingTop: 8, color: COLORS.successLight }}>
                 {formatGs(totales.total_general)}
               </dd>
+              {folioActivo && (
+                <>
+                  <dt style={{ color: 'var(--text-secondary)' }}>Anticipos</dt>
+                  <dd style={{ margin: 0, textAlign: 'right' }}>
+                    {anticipos.cargando ? 'Cargando…' : `- ${formatGs(aplicado)}`}
+                  </dd>
+                  <dt style={{ fontWeight: 700 }}>{esCredito ? 'Saldo a crédito' : 'A cobrar'}</dt>
+                  <dd style={{ margin: 0, textAlign: 'right', fontWeight: 700 }}>
+                    {anticipos.cargando ? '—' : formatGs(aCobrar)}
+                  </dd>
+                </>
+              )}
               {modoEsEfectivo && (
                 <>
                   <dt style={{ color: 'var(--text-secondary)' }}>Vuelto</dt>
@@ -948,7 +992,7 @@ export default function FacturaForm({ currentUser, onBack, onCreated, onGoToCaja
               className="btn-primary-sm"
               style={{ marginTop: 20, width: '100%', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}
               onClick={handleSubmit}
-              disabled={saving}
+              disabled={saving || anticipos.cargando}
             >
               <Plus size={16} /> Emitir factura
             </button>

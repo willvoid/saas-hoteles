@@ -1,5 +1,7 @@
 import { supabase } from './supabaseClient';
 import { folioService } from './folioService';
+import { anticipoService } from './anticipoService';
+import { calcularAplicacion, MENSAJE_ANTICIPOS_CAMBIARON } from '../utils/anticipos';
 import { calcularTotales, calcularVuelto } from '../utils/facturaTotals';
 import { canTransition } from '../utils/facturaEstado';
 import {
@@ -36,6 +38,8 @@ export interface CrearFacturaInput {
   fecha_vencimiento?: string | null;
   observacion?: string;
   lineas: LineaFactura[];
+  /** Advances the form showed as applied; issuing fails if that changed. */
+  anticipoEsperado?: number;
 }
 
 export const facturaService = {
@@ -143,8 +147,8 @@ export const facturaService = {
     return data ?? [];
   },
 
-  // Emite una factura. Calcula totales con el motor puro, reserva el secuencial
-  // de forma atómica (RPC con fallback), inserta cabecera + detalle y, si viene
+  // Emite una factura. Calcula totales con el motor puro, aplica los anticipos
+  // de la reserva del folio, reserva el secuencial de forma atómica (RPC con fallback), inserta cabecera + detalle y, si viene
   // de un folio, lo cierra.
   async crearFactura(input: CrearFacturaInput): Promise<Factura> {
     const defaults = await this.getFacturacionDefaults();
@@ -152,14 +156,21 @@ export const facturaService = {
 
     const esCredito = input.condicion_venta === CONDICION_VENTA_CREDITO;
 
+    // Read before reserving the number, so a stale amount does not burn one.
+    const disponible = input.fk_folio ? await anticipoService.getSaldoDeFolio(input.fk_folio) : 0;
+    const { aplicado, aCobrar } = calcularAplicacion(totales.total_general, disponible);
+    if (input.anticipoEsperado !== undefined && input.anticipoEsperado !== aplicado) {
+      throw new Error(MENSAJE_ANTICIPOS_CAMBIARON);
+    }
+
     // Credit collects nothing at issue: no cash received, no change.
     const efectivo = esCredito
       ? 0
       : input.esEfectivo
-        ? Number(input.efectivo ?? totales.total_general)
-        : totales.total_general;
+        ? Number(input.efectivo ?? aCobrar)
+        : aCobrar;
     const vuelto = !esCredito && input.esEfectivo
-      ? calcularVuelto(efectivo, totales.total_general)
+      ? calcularVuelto(efectivo, aCobrar)
       : 0;
 
     const nro_secuencial = await nextNroSecuencial(
@@ -194,6 +205,8 @@ export const facturaService = {
         total_exenta: totales.total_exenta,
         total_iva: totales.total_iva,
         total_general: totales.total_general,
+        // The database default (0) covers direct sales.
+        ...(input.fk_folio ? { anticipo_aplicado: aplicado } : {}),
       })
       .select()
       .single();

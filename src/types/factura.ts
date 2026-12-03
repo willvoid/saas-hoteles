@@ -101,6 +101,9 @@ export interface TicketData {
   totalGeneral: number;
   efectivo?: number | null;
   vuelto?: number | null;
+  /** Advances applied to the invoice; the balance lines show only when > 0. */
+  anticipoAplicado?: number;
+  esCredito?: boolean;
 }
 
 // ─── Tipo de trabajo del formulario (pre-persistencia) ────────────────────────

@@ -136,6 +136,7 @@ export default function FacturaDetail({ facturaId, onBack, role, modulos }: Fact
   const esCredito = factura.condicion_venta === CONDICION_VENTA_CREDITO;
   const puedeAnular = canTransition(factura.estado, 'ANULADA');
   const copy = getTransitionCopy('ANULADA');
+  const anticipoAplicado = Number(factura.anticipo_aplicado ?? 0);
   const detalle = ((factura.detalle_factura ?? []) as LineaDetalle[]).filter((d) => d.estado !== 'INACTIVO');
 
   const ticketData: TicketData = {
@@ -157,6 +158,8 @@ export default function FacturaDetail({ facturaId, onBack, role, modulos }: Fact
     totalGeneral: Number(factura.total_general),
     efectivo: Number(factura.efectivo),
     vuelto: Number(factura.vuelto),
+    anticipoAplicado,
+    esCredito,
   };
 
   const anularAction = (
@@ -319,6 +322,16 @@ export default function FacturaDetail({ facturaId, onBack, role, modulos }: Fact
             <dd style={{ margin: 0, textAlign: 'right', fontWeight: 700, fontSize: 18, paddingTop: 8, color: COLORS.successLight }}>
               {formatGs(factura.total_general)}
             </dd>
+            {anticipoAplicado > 0 && (
+              <>
+                <dt style={{ color: 'var(--text-secondary)' }}>Anticipos aplicados</dt>
+                <dd style={{ margin: 0, textAlign: 'right' }}>- {formatGs(anticipoAplicado)}</dd>
+                <dt style={{ fontWeight: 600 }}>{esCredito ? 'Saldo a crédito' : 'Saldo cobrado'}</dt>
+                <dd style={{ margin: 0, textAlign: 'right', fontWeight: 600 }}>
+                  {formatGs(Number(factura.total_general) - anticipoAplicado)}
+                </dd>
+              </>
+            )}
             {Number(factura.vuelto) > 0 && (
               <>
                 <dt style={{ color: 'var(--text-secondary)' }}>Efectivo</dt>

@@ -75,6 +75,203 @@ export type Database = {
           },
         ]
       }
+      anticipo_movimientos: {
+        Row: {
+          created_at: string
+          estado: string
+          fecha: string
+          fk_anticipo: number
+          fk_factura: number | null
+          fk_modo_pago: number | null
+          fk_turno: number | null
+          fk_usuario: number
+          id: number
+          monto: number
+          motivo: string | null
+          tenant_id: number
+          tipo: string
+        }
+        Insert: {
+          created_at?: string
+          estado?: string
+          fecha?: string
+          fk_anticipo: number
+          fk_factura?: number | null
+          fk_modo_pago?: number | null
+          fk_turno?: number | null
+          fk_usuario: number
+          id?: never
+          monto: number
+          motivo?: string | null
+          tenant_id?: number
+          tipo: string
+        }
+        Update: {
+          created_at?: string
+          estado?: string
+          fecha?: string
+          fk_anticipo?: number
+          fk_factura?: number | null
+          fk_modo_pago?: number | null
+          fk_turno?: number | null
+          fk_usuario?: number
+          id?: never
+          monto?: number
+          motivo?: string | null
+          tenant_id?: number
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "anticipo_movimientos_anticipo_fkey"
+            columns: ["fk_anticipo"]
+            isOneToOne: false
+            referencedRelation: "anticipos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "anticipo_movimientos_factura_fkey"
+            columns: ["fk_factura"]
+            isOneToOne: false
+            referencedRelation: "facturas"
+            referencedColumns: ["id_factura"]
+          },
+          {
+            foreignKeyName: "anticipo_movimientos_fk_modo_pago_fkey"
+            columns: ["fk_modo_pago"]
+            isOneToOne: false
+            referencedRelation: "modo_pago"
+            referencedColumns: ["id_modo_pago"]
+          },
+          {
+            foreignKeyName: "anticipo_movimientos_turno_fkey"
+            columns: ["fk_turno"]
+            isOneToOne: false
+            referencedRelation: "apertura_cierre_caja"
+            referencedColumns: ["id_turno"]
+          },
+          {
+            foreignKeyName: "anticipo_movimientos_usuario_fkey"
+            columns: ["fk_usuario"]
+            isOneToOne: false
+            referencedRelation: "usuario"
+            referencedColumns: ["id_usuario"]
+          },
+        ]
+      }
+      anticipos: {
+        Row: {
+          anulado_at: string | null
+          created_at: string
+          estado: string
+          fecha: string
+          fk_cliente: number
+          fk_establecimientos: number
+          fk_modo_pago: number
+          fk_reserva: number
+          fk_turno: number
+          fk_usuario: number
+          fk_usuario_anulacion: number | null
+          id: number
+          monto: number
+          motivo_anulacion: string | null
+          nro_recibo: number
+          observacion: string | null
+          saldo: number
+          tenant_id: number
+        }
+        Insert: {
+          anulado_at?: string | null
+          created_at?: string
+          estado?: string
+          fecha?: string
+          fk_cliente: number
+          fk_establecimientos: number
+          fk_modo_pago: number
+          fk_reserva: number
+          fk_turno: number
+          fk_usuario: number
+          fk_usuario_anulacion?: number | null
+          id?: never
+          monto: number
+          motivo_anulacion?: string | null
+          nro_recibo: number
+          observacion?: string | null
+          saldo: number
+          tenant_id?: number
+        }
+        Update: {
+          anulado_at?: string | null
+          created_at?: string
+          estado?: string
+          fecha?: string
+          fk_cliente?: number
+          fk_establecimientos?: number
+          fk_modo_pago?: number
+          fk_reserva?: number
+          fk_turno?: number
+          fk_usuario?: number
+          fk_usuario_anulacion?: number | null
+          id?: never
+          monto?: number
+          motivo_anulacion?: string | null
+          nro_recibo?: number
+          observacion?: string | null
+          saldo?: number
+          tenant_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "anticipos_cliente_fkey"
+            columns: ["fk_cliente"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id_cliente"]
+          },
+          {
+            foreignKeyName: "anticipos_establecimiento_fkey"
+            columns: ["fk_establecimientos"]
+            isOneToOne: false
+            referencedRelation: "establecimientos"
+            referencedColumns: ["id_establecimiento"]
+          },
+          {
+            foreignKeyName: "anticipos_fk_modo_pago_fkey"
+            columns: ["fk_modo_pago"]
+            isOneToOne: false
+            referencedRelation: "modo_pago"
+            referencedColumns: ["id_modo_pago"]
+          },
+          {
+            foreignKeyName: "anticipos_reserva_fkey"
+            columns: ["fk_reserva"]
+            isOneToOne: false
+            referencedRelation: "reservas"
+            referencedColumns: ["id_reserva"]
+          },
+          {
+            foreignKeyName: "anticipos_turno_fkey"
+            columns: ["fk_turno"]
+            isOneToOne: false
+            referencedRelation: "apertura_cierre_caja"
+            referencedColumns: ["id_turno"]
+          },
+          {
+            foreignKeyName: "anticipos_usuario_fkey"
+            columns: ["fk_usuario"]
+            isOneToOne: false
+            referencedRelation: "usuario"
+            referencedColumns: ["id_usuario"]
+          },
+          {
+            foreignKeyName: "anticipos_usuario_anulacion_fkey"
+            columns: ["fk_usuario_anulacion"]
+            isOneToOne: false
+            referencedRelation: "usuario"
+            referencedColumns: ["id_usuario"]
+          },
+        ]
+      }
       apertura_cierre_caja: {
         Row: {
           apertura: string
@@ -1219,6 +1416,7 @@ export type Database = {
       }
       facturas: {
         Row: {
+          anticipo_aplicado: number
           condicion_venta: number
           descuento_global: number
           efectivo: number
@@ -1248,6 +1446,7 @@ export type Database = {
           vuelto: number
         }
         Insert: {
+          anticipo_aplicado?: number
           condicion_venta: number
           descuento_global?: number
           efectivo: number
@@ -1277,6 +1476,7 @@ export type Database = {
           vuelto: number
         }
         Update: {
+          anticipo_aplicado?: number
           condicion_venta?: number
           descuento_global?: number
           efectivo?: number
@@ -2692,6 +2892,28 @@ export type Database = {
           cargo: string
           es_activo: boolean
         }[]
+      }
+      registrar_anticipo: {
+        Args: { p_reserva: number; p_monto: number; p_modo_pago: number; p_turno: number; p_observacion?: string | null }
+        Returns: Database['public']['Tables']['anticipos']['Row']
+      }
+      anular_anticipo: {
+        Args: { p_id: number; p_motivo: string }
+        Returns: Database['public']['Tables']['anticipos']['Row']
+      }
+      devolver_anticipo: {
+        Args: { p_id: number; p_monto: number; p_modo_pago: number; p_turno: number; p_motivo: string }
+        Returns: Database['public']['Tables']['anticipos']['Row']
+      }
+      cancelar_reserva_con_anticipos: {
+        Args: {
+          p_reserva: number
+          p_accion: string
+          p_modo_pago: number | null
+          p_turno: number | null
+          p_motivo: string
+        }
+        Returns: Database['public']['Tables']['reservas']['Row']
       }
       current_user_role: {
         Args: Record<PropertyKey, never>

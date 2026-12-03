@@ -77,6 +77,18 @@ export default function TicketImprimible({ data }: TicketImprimibleProps) {
         <span>TOTAL</span>
         <span>{formatGs(data.totalGeneral)}</span>
       </div>
+      {Number(data.anticipoAplicado) > 0 && (
+        <>
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <span>Anticipos aplicados</span>
+            <span>- {formatGs(data.anticipoAplicado)}</span>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
+            <span>{data.esCredito ? 'Saldo a crédito' : 'Saldo cobrado'}</span>
+            <span>{formatGs(data.totalGeneral - Number(data.anticipoAplicado))}</span>
+          </div>
+        </>
+      )}
       {Number(data.vuelto) > 0 && (
         <>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
