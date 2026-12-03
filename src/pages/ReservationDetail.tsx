@@ -9,6 +9,7 @@ import { DataTable, Column } from '../components/DataTable';
 import { ModuleLayout } from '../components/ModuleLayout';
 import { Modal } from '../components/Modal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import AnticiposPanel from '../components/anticipos/AnticiposPanel';
 import { RecargoDialog } from '../components/RecargoDialog';
 import { useEstanciaConRecargo, esEstadoConRecargo } from '../hooks/useEstanciaConRecargo';
 import { etiquetaMovimiento } from '../utils/recargoHorario';
@@ -1439,6 +1440,15 @@ export default function ReservationDetail({ reservationId, onBack, currentUser, 
               </button>
             </div>
           )}
+          {/* Outside the folio summary: payments exist before check-in too. */}
+          <AnticiposPanel
+            idReserva={reservationId}
+            idUsuario={currentUser?.id_usuario || currentUser?.id || 0}
+            cargo={currentUser?.cargo}
+            totalEstimado={Number(reserva.total_estimado) || 0}
+            soloLectura={toCanonicalEstado(reserva.estado) === 'Cancelada'}
+            version={reserva.estado}
+          />
         </div>
       )}
     </ModuleLayout>

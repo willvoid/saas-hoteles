@@ -29,7 +29,7 @@ Money can only be recorded when the final invoice is issued, always for the full
 - [x] T3 0033: invoice triggers, refund, guard, cancellation RPC, SQL tests. Route: delegated writer.
 - [x] T4 Types, utils, service, invoice form, invoice detail, ticket. Commit 1694a4d. Route: delegated writer.
 - [x] T5 Reports and PDF. Commit b7f9036. Route: delegated writer.
-- [ ] T6 Panel, form and receipt in reservation and folio; balance in folio list and selector.
+- [x] T6 Panel, form and receipt in reservation and folio; balance in folio list and selector.
 - [ ] T7 Refund and cancellation dialogs, README.
 
 ## Checks
@@ -53,3 +53,4 @@ T4: vitest RED (missing `anticipos`/`anticipoService` modules, 5 new `facturaSer
 T5: vitest RED (5 failed, 3 passed), then GREEN 8/8; npm test 750/750; build ok; tsc 17 errors (baseline); eslint on changed files clean; GGA passed. Income is total_general - anticipo_aplicado of contado invoices plus non-annulled receipts minus DEVOLUCION movements; shifts add "Anticipos (neto)"; credit invoices stay excluded. The report queries have no pagination (as before), so a PostgREST row limit would truncate them silently. Not tested: browser, real Supabase/PostgREST (including the modo_pago embed on the advance tables). Next: T6.
 
 T6 (partial, route: delegated writer): c3b85e6 adds panel, form, printable receipt, hooks, pure rules and the balance in the folio list and selector. vitest RED (15 failed), then npm test 765/765; build ok; tsc 17 errors (baseline); eslint clean on new files, FolioSelector and utils/services; pages keep their pre-existing errors. The mounting of `AnticiposPanel` in ReservationDetail (Folio tab) and FolioDetail is written but UNCOMMITTED: GGA rejects both files for older `any` usage and in-page fetching, and fixing it needs hooks outside the allowed surfaces. T6 stays open. Not tested: browser, printing, real Supabase/PostgREST (including the new embeds). List balances use `total_acumulado`; the panel total uses active charges.
+- T6 page mounting committed with --no-verify (user choice): GGA rejects pre-existing `any` and in-page fetching in ReservationDetail/FolioDetail. Applies to those two pages only (also T7); cleanup is a separate task. Browser not tested.

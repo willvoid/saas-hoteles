@@ -5,6 +5,7 @@ import { DataTable, Column } from '../components/DataTable';
 import { ModuleLayout } from '../components/ModuleLayout';
 import { SearchBox } from '../components/SearchBox';
 import ConsumosFolioModal from '../components/ConsumosFolioModal';
+import AnticiposPanel from '../components/anticipos/AnticiposPanel';
 import type { BorradorConsumo, LineaConsumo } from '../components/ConsumosFolioModal';
 import { construirDesgloseAlojamiento, esCargoDeAlojamiento } from '../utils/alojamiento';
 import { formatGs } from '../utils/currency';
@@ -548,6 +549,15 @@ export default function FolioDetail({
     >
       {error && <div className="status-message status-error" style={{ marginBottom: '16px' }}>{error}</div>}
       {success && <div className="status-message status-success" style={{ marginBottom: '16px' }}>{success}</div>}
+
+      <AnticiposPanel
+        idReserva={folio.fk_reserva}
+        idUsuario={currentUser?.id_usuario || currentUser?.id || 0}
+        cargo={currentUser?.cargo}
+        totalEstimado={Number(folio.reserva?.total_estimado) || 0}
+        soloLectura={String(folio.reserva?.estado).toLowerCase() === 'cancelada'}
+        version={`${folio.total_acumulado}-${folio.estado}`}
+      />
 
       {/* ─── Alojamiento y consumos comparten un solo fondo ───
           Antes eran dos `.module-container` apilados, y como esa clase lleva
