@@ -30,7 +30,7 @@ Money can only be recorded when the final invoice is issued, always for the full
 - [x] T4 Types, utils, service, invoice form, invoice detail, ticket. Commit 1694a4d. Route: delegated writer.
 - [x] T5 Reports and PDF. Commit b7f9036. Route: delegated writer.
 - [x] T6 Panel, form and receipt in reservation and folio; balance in folio list and selector.
-- [ ] T7 Refund and cancellation dialogs, README.
+- [x] T7 Refund and cancellation dialogs, README.
 
 ## Checks
 `npm test`, `npm run build`, `npm run lint`, `tsc` against baseline; SQL suites on a throwaway PostgreSQL 17.
@@ -56,3 +56,4 @@ T6 (partial, route: delegated writer): c3b85e6 adds panel, form, printable recei
 - T6 page mounting committed with --no-verify (user choice): GGA rejects pre-existing `any` and in-page fetching in ReservationDetail/FolioDetail. Applies to those two pages only (also T7); cleanup is a separate task. Browser not tested.
 
 T7 (partial, route: delegated writer): 19b2791 adds the Devolver action, the cancellation dialog component, pure validation and the README flow (GGA passed). The wiring of the dialog in ReservationDetail is written and staged but UNCOMMITTED: GGA rejects pre-existing page debt, and the `--no-verify` commit was denied by the session permission classifier. Until it is committed, cancelling still uses the plain estado change (the DB guard refuses it when advances remain). vitest RED (6 failed, 18 passed), then GREEN 24/24; with the wiring in the working tree: npm test 771/771, build ok, tsc 17 errors (baseline), eslint clean on non-page files, ReservationDetail 23 problems as at HEAD. FolioDetail needed no change. ReservationDetail is the only UI path that sets Cancelada. Service unchanged. Not tested: browser, real Supabase/PostgREST, component rendering. T7 stays open.
+- T7 wiring committed as 82b3839 with --no-verify (user authorized). All tasks done. Pending: browser test on a dev Supabase with 0032+0033, accountant VAT confirmation, push/PR authorization.
