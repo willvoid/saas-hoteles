@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { crearFetchConSuscripcion } from './subscriptionFetch';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -19,4 +20,6 @@ export const supabase = createClient(supabaseUrl, supabaseKey, {
     // sesión por pestaña y sigue sobreviviendo un refresh (F5) normal.
     storage: window.sessionStorage,
   },
+  // Rewrites the expired-subscription RLS error into a readable message.
+  global: { fetch: crearFetchConSuscripcion() },
 });

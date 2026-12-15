@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { MENSAJE_SUSCRIPCION_VENCIDA } from './subscriptionError';
 import {
   DEFAULT_CONFIG_HORARIOS,
   horaAMinutos,
@@ -198,6 +199,13 @@ describe('traducirErrorRecargo', () => {
   it('rewrites permission and not-found errors', () => {
     expect(traducirErrorRecargo({ code: '42501', message: 'new row violates row-level security policy' })).toMatch(/permisos/);
     expect(traducirErrorRecargo({ code: 'P0002', message: 'Reserva no encontrada.' })).toMatch(/no existe/);
+  });
+
+  it('keeps the expired-subscription message instead of the generic permission one', () => {
+    expect(traducirErrorRecargo({ code: '42501', message: MENSAJE_SUSCRIPCION_VENCIDA })).toBe(MENSAJE_SUSCRIPCION_VENCIDA);
+    expect(
+      traducirErrorRecargo({ code: '42501', message: 'new row violates row-level security policy "folios_vigente_insert" for table "folios"' }),
+    ).toBe(MENSAJE_SUSCRIPCION_VENCIDA);
   });
 
   it('falls back when there is nothing usable', () => {

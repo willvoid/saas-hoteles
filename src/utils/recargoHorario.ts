@@ -1,3 +1,5 @@
+import { MENSAJE_SUSCRIPCION_VENCIDA, esErrorSuscripcionVencida } from './subscriptionError';
+
 /**
  * Late check-out / early check-in surcharge: client-side mirror of the SQL
  * function `calcular_recargo_horario` (migration 0022), used for the live
@@ -171,6 +173,7 @@ export function traducirErrorRecargo(
   const mensaje = (error?.message ?? '').trim();
   switch (error?.code) {
     case '42501':
+      if (mensaje === MENSAJE_SUSCRIPCION_VENCIDA || esErrorSuscripcionVencida(error)) return MENSAJE_SUSCRIPCION_VENCIDA;
       return 'No tenés permisos para realizar esta operación, o la suscripción del hotel está vencida.';
     case 'P0002':
       return 'La reserva no existe o no tenés acceso a ella.';
