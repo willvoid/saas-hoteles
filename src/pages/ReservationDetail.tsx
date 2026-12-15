@@ -10,6 +10,7 @@ import { ModuleLayout } from '../components/ModuleLayout';
 import { Modal } from '../components/Modal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import AnticiposPanel from '../components/anticipos/AnticiposPanel';
+import CancelarReservaDialog from '../components/anticipos/CancelarReservaDialog';
 import { RecargoDialog } from '../components/RecargoDialog';
 import { useEstanciaConRecargo, esEstadoConRecargo } from '../hooks/useEstanciaConRecargo';
 import { etiquetaMovimiento } from '../utils/recargoHorario';
@@ -245,6 +246,8 @@ export default function ReservationDetail({ reservationId, onBack, currentUser, 
   const [confirmTarget, setConfirmTarget] = useState<ReservaEstado | null>(null);
   const [facturarFolioId, setFacturarFolioId] = useState<number | null>(null);
   const [changingEstado, setChangingEstado] = useState(false);
+  // La cancelación depende de los pagos anticipados: va por su propio diálogo.
+  const [cancelando, setCancelando] = useState(false);
   // Check-in / Check-out pasan por un diálogo propio que sugiere el recargo por
   // horario (late check-out / early check-in) y ejecuta el RPC atómico.
   const estancia = useEstanciaConRecargo(reservationId);
@@ -259,6 +262,10 @@ export default function ReservationDetail({ reservationId, onBack, currentUser, 
     if (esEstadoConRecargo(target)) {
       clearMessages();
       estancia.abrir(target);
+      return;
+    }
+    if (target === 'Cancelada') {
+      setCancelando(true);
       return;
     }
     if (requiresConfirmation(target)) {
@@ -277,6 +284,7 @@ export default function ReservationDetail({ reservationId, onBack, currentUser, 
     try {
       await ReservationService.changeEstado(reserva.id_reserva, reserva.estado, target);
       setConfirmTarget(null);
+      setCancelando(false);
       await loadAll();
       setSuccess(`Estado actualizado a "${target}".`);
     } catch (e: any) {
@@ -284,6 +292,14 @@ export default function ReservationDetail({ reservationId, onBack, currentUser, 
     } finally {
       setChangingEstado(false);
     }
+  };
+
+  // Cancelada junto con sus anticipos: el RPC ya cambió el estado.
+  const alCancelarConAnticipos = async () => {
+    setCancelando(false);
+    clearMessages();
+    await loadAll();
+    setSuccess('Estado actualizado a "Cancelada".');
   };
 
   // Check-in / Check-out atómicos (recargo + historial + estado en una sola
@@ -983,6 +999,18 @@ export default function ReservationDetail({ reservationId, onBack, currentUser, 
           loading={changingEstado}
           onConfirm={() => applyEstadoChange(confirmTarget)}
           onCancel={() => setConfirmTarget(null)}
+        />
+      )}
+
+      {cancelando && (
+        <CancelarReservaDialog
+          idReserva={reservationId}
+          idUsuario={currentUser?.id_usuario || currentUser?.id || 0}
+          cargo={currentUser?.cargo}
+          loading={changingEstado}
+          onConfirmarSinAnticipos={() => applyEstadoChange('Cancelada')}
+          onCancelada={alCancelarConAnticipos}
+          onClose={() => setCancelando(false)}
         />
       )}
 
