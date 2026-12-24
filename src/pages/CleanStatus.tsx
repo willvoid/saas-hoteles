@@ -518,7 +518,6 @@ export default function CleanStatus({
             }
 
             const badgeStyle = getStatusStyle(effectiveStatus);
-            const badgeBg = badgeStyle.bg;
 
             const elData = room.estado_limpieza;
             const hasEl = elData && !Array.isArray(elData);
@@ -529,17 +528,11 @@ export default function CleanStatus({
               <div 
                 key={room.id} 
                 className="room-card"
-                style={{
-                  '--status-glow-color': badgeBg,
-                  ...(effectiveStatus === 'Bloqueada' ? {
-                    background: tint('error', 0.04),
-                    borderColor: tint('error', 0.2)
-                  } : {})
-                } as React.CSSProperties}
+                style={effectiveStatus === 'Bloqueada' ? {
+                  background: tint('error', 0.04),
+                  borderColor: tint('error', 0.2)
+                } : undefined}
               >
-                {/* Glow element based on status */}
-                <div className="room-card-glow" />
-
                 <div className="room-card-header">
                   <div>
                     <span className="room-number-badge">Habitación #{room.numero_habitacion}</span>
@@ -643,7 +636,7 @@ export default function CleanStatus({
 
               {newStatus === 'En Limpieza' && (
                 canAssign ? (
-                  <div className="input-group" style={{ animation: 'fadeIn 0.2s ease' }}>
+                  <div className="input-group">
                     <label htmlFor="employee-select">Asignar Empleado de Limpieza</label>
                     <select
                       id="employee-select"
@@ -668,7 +661,7 @@ export default function CleanStatus({
                 ) : (
                   // El limpiador no elige: queda él como encargado. El campo
                   // es de sólo lectura, sólo para que vea quién se registra.
-                  <div className="input-group" style={{ animation: 'fadeIn 0.2s ease' }}>
+                  <div className="input-group">
                     <label htmlFor="employee-fixed">Empleado de Limpieza Encargado</label>
                     <input
                       id="employee-fixed"

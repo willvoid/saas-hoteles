@@ -19,5 +19,16 @@ The occupancy sheet every front desk knows shows what the system does: pick a st
 - `unslop.py` is not copied: it runs dozens of paid generations. Only its profiles are used.
 
 ## Tasks
-- [ ] T1 Landing. Route: inline, the visual result needs browser iteration.
-- [ ] T2 Panel. Route: inline, mostly one file (`src/index.css`).
+- [x] T1 Landing. Route: inline, the visual result needs browser iteration.
+- [x] T2 Panel. Route: inline, mostly one file (`src/index.css`).
+
+## Evidence
+- RED then GREEN: `folioTotal` in `src/utils/landing.test.ts`. No RED for the visual changes.
+- `npx vitest run`: 769 passed. `npx vite build`: ok.
+- `tsc` and `eslint` on touched files: only errors that were already there (`FileText`, unused `React`, an effect in `CleanStatus`).
+- Landing in the browser: 320, 375, 700, 820, 1024, 1366 and 1920px, no horizontal overflow; stay selection and annual prices.
+- Panel in the browser: a temporary page with a demo user and no data, at 1366 and 375px; home, clients, room cards, modal, sign-in and sign-up.
+- Not checked: the panel with a real session and data, `/hoteles`, `/superadmin`, a real phone.
+- Commits: `18e24ef` (skills), `78fa459` (landing), and the panel commit that carries this note.
+- The user approved `--no-verify` for landing and panel: the GGA pre-commit hook fails with a 401 (revoked Claude token).
+- Native review: assessed medium, declined by the user for this candidate.

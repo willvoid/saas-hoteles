@@ -99,8 +99,8 @@ html {
 }
 
 body {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+  font-family: system-ui, -apple-system, sans-serif;
+  background: var(--bg-gradient-start);
   color: var(--text-primary);
   min-height: 100vh;
   position: relative;
@@ -126,61 +126,17 @@ body {
   padding: 20px;
 }
 
-/* Background animated orbs for premium feel */
-body::before,
-body::after {
-  content: '';
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(100px);
-  z-index: 0;
-  animation: float 20s infinite alternate;
-}
-
-body::before {
-  width: 50vw;
-  height: 50vw;
-  background: rgb(var(--primary-rgb) / 0.15);
-  top: -10%;
-  left: -10%;
-}
-
-body::after {
-  width: 40vw;
-  height: 40vw;
-  background: rgb(var(--purple-rgb) / 0.15);
-  bottom: -10%;
-  right: -10%;
-  animation-delay: -5s;
-}
-
-@keyframes float {
-  0% {
-    transform: translate(0, 0);
-  }
-
-  100% {
-    transform: translate(50px, 50px);
-  }
-}
-
 .login-container {
   width: 100%;
   max-width: 420px;
   padding: 40px;
   background: var(--glass-bg);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   border: 1px solid var(--glass-border);
-  border-radius: 24px;
+  border-radius: 12px;
   box-shadow: 0 25px 50px -12px rgb(var(--black-rgb) / 0.5);
   z-index: 10;
   transform: translateY(0);
   transition: transform 0.3s ease;
-}
-
-.login-container:hover {
-  transform: translateY(-5px);
 }
 
 .login-header {
@@ -191,7 +147,7 @@ body::after {
 .logo-icon {
   width: 64px;
   height: 64px;
-  background: linear-gradient(135deg, var(--primary-color), var(--purple-color));
+  background: var(--primary-color);
   border-radius: 16px;
   display: flex;
   align-items: center;
@@ -199,7 +155,6 @@ body::after {
   margin: 0 auto 16px;
   color: white;
   font-size: 28px;
-  box-shadow: 0 10px 20px -5px rgb(var(--primary-rgb) / 0.4);
 }
 
 .login-title {
@@ -267,26 +222,8 @@ body::after {
   overflow: hidden;
 }
 
-.login-btn::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(rgb(var(--white-rgb) / 0.2), transparent);
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-
 .login-btn:hover {
   background: var(--primary-hover);
-  transform: translateY(-2px);
-  box-shadow: 0 10px 20px -5px rgb(var(--primary-rgb) / 0.5);
-}
-
-.login-btn:hover::after {
-  opacity: 1;
 }
 
 .login-btn:active {
@@ -365,19 +302,14 @@ body::after {
   text-align: center;
   z-index: 10;
   background: var(--glass-bg);
-  backdrop-filter: blur(20px);
   padding: 60px;
-  border-radius: 24px;
+  border-radius: 12px;
   border: 1px solid var(--glass-border);
 }
 
 .dashboard-container h1 {
   font-size: 32px;
   margin-bottom: 16px;
-  background: linear-gradient(135deg, var(--white), var(--text-secondary));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
 }
 
 .register-container {
@@ -385,10 +317,8 @@ body::after {
   max-width: 600px;
   padding: 40px;
   background: var(--glass-bg);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   border: 1px solid var(--glass-border);
-  border-radius: 24px;
+  border-radius: 12px;
   box-shadow: 0 25px 50px -12px rgb(var(--black-rgb) / 0.5);
   z-index: 10;
   max-height: 90vh;
@@ -454,9 +384,7 @@ body::after {
 /* Sidebar */
 .sidebar {
   width: 280px;
-  background: rgb(var(--bg-gradient-start-rgb) / 0.7);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: var(--bg-gradient-start);
   border-right: 1px solid var(--glass-border);
   display: flex;
   flex-direction: column;
@@ -475,13 +403,12 @@ body::after {
 .sidebar-logo {
   width: 40px;
   height: 40px;
-  background: linear-gradient(135deg, var(--primary-color), var(--purple-color));
+  background: var(--primary-color);
   border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: white;
-  box-shadow: 0 4px 10px rgb(var(--primary-rgb) / 0.3);
 }
 
 .sidebar-title {
@@ -558,7 +485,7 @@ body::after {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--success-color), var(--success-dark));
+  background: var(--success-dark);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -688,8 +615,7 @@ body::after {
 .mobile-topbar {
   display: none;
   padding: 16px 24px;
-  background: rgb(var(--bg-gradient-start-rgb) / 0.8);
-  backdrop-filter: blur(10px);
+  background: var(--bg-gradient-start);
   border-bottom: 1px solid var(--glass-border);
   align-items: center;
   justify-content: space-between;
@@ -735,9 +661,8 @@ body::after {
 
 .stat-card {
   background: var(--glass-bg);
-  backdrop-filter: blur(20px);
   border: 1px solid var(--glass-border);
-  border-radius: 20px;
+  border-radius: 12px;
   padding: 24px;
   display: flex;
   align-items: flex-start;
@@ -748,20 +673,7 @@ body::after {
 }
 
 .stat-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 15px 30px -10px rgb(var(--black-rgb) / 0.3);
   border-color: rgb(var(--white-rgb) / 0.2);
-}
-
-.stat-card-glow {
-  position: absolute;
-  top: -20px;
-  right: -20px;
-  width: 100px;
-  height: 100px;
-  background: radial-gradient(circle, var(--glass-border) 0%, rgb(var(--white-rgb) / 0) 70%);
-  border-radius: 50%;
-  pointer-events: none;
 }
 
 .stat-icon {
@@ -804,9 +716,8 @@ body::after {
 /* Gráfico de ocupación del Home */
 .chart-card {
   background: var(--glass-bg);
-  backdrop-filter: blur(20px);
   border: 1px solid var(--glass-border);
-  border-radius: 20px;
+  border-radius: 12px;
   padding: 24px;
   margin-bottom: 40px;
 }
@@ -885,16 +796,14 @@ body::after {
 
 .module-container {
   background: var(--glass-bg);
-  backdrop-filter: blur(20px);
   border: 1px solid var(--glass-border);
-  border-radius: 24px;
+  border-radius: 12px;
   padding: 32px;
   min-height: 100%;
   min-width: 0;
   overflow-x: hidden;
   display: flex;
   flex-direction: column;
-  animation: fadeIn 0.4s ease;
 }
 
 @keyframes fadeIn {
@@ -1000,10 +909,6 @@ body::after {
   box-shadow: 0 0 0 1px rgb(var(--primary-rgb) / 0.3);
 }
 
-.tab-content {
-  animation: fadeIn 0.3s ease;
-}
-
 .status-badge {
   padding: 5px 14px;
   border-radius: 20px;
@@ -1067,7 +972,7 @@ body::after {
 
 .chip {
   padding: 6px 14px;
-  border-radius: 20px;
+  border-radius: 12px;
   border: 1px solid var(--glass-border);
   background: transparent;
   color: var(--text-secondary);
@@ -1108,8 +1013,6 @@ body::after {
 
 .btn-primary-sm:hover {
   background: var(--primary-hover);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgb(var(--primary-rgb) / 0.3);
 }
 
 .btn-primary-sm:disabled {
@@ -1158,7 +1061,6 @@ body::after {
 
 .btn-action.blue:hover {
   background: rgb(var(--primary-rgb) / 0.3);
-  transform: translateY(-1px);
 }
 
 .btn-action.amber {
@@ -1169,7 +1071,6 @@ body::after {
 
 .btn-action.amber:hover {
   background: rgb(var(--warning-rgb) / 0.3);
-  transform: translateY(-1px);
 }
 
 .icon-btn-danger {
@@ -1188,7 +1089,6 @@ body::after {
 
 .icon-btn-danger:hover {
   background: rgb(var(--error-rgb) / 0.25);
-  transform: scale(1.05);
 }
 
 .inline-form {
@@ -1197,7 +1097,6 @@ body::after {
   border-radius: 14px;
   padding: 20px;
   margin-bottom: 16px;
-  animation: fadeIn 0.25s ease;
 }
 
 .huesped-card {
@@ -1258,14 +1157,13 @@ body::after {
   top: 0;
   bottom: 0;
   width: 2px;
-  background: linear-gradient(to bottom, rgb(var(--primary-rgb) / 0.4), rgb(var(--purple-rgb) / 0.2), transparent);
+  background: rgb(var(--primary-rgb) / 0.4);
   border-radius: 2px;
 }
 
 .timeline-item {
   position: relative;
   padding-bottom: 24px;
-  animation: fadeIn 0.3s ease;
 }
 
 .timeline-item:last-child {
@@ -1354,15 +1252,13 @@ body::after {
 }
 
 /* ============================================================
-   MODALES – Backdrop y caja glassmorphism (FolioDetail)
+   MODALES – Backdrop y caja (FolioDetail)
    ============================================================ */
 
 .modal-backdrop-glow {
   position: fixed;
   inset: 0;
   background: rgb(var(--black-rgb) / 0.65);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1383,19 +1279,15 @@ body::after {
 }
 
 .modal-box-glow {
-  background: linear-gradient(145deg, rgb(var(--bg-gradient-end-rgb) / 0.95), rgb(var(--bg-gradient-start-rgb) / 0.98));
+  background: var(--bg-gradient-end);
   border: 1px solid rgb(var(--white-rgb) / 0.12);
-  border-radius: 20px;
+  border-radius: 12px;
   padding: 28px 32px;
   width: 100%;
   max-width: 480px;
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
-  box-shadow:
-    0 0 0 1px rgb(var(--primary-rgb) / 0.15),
-    0 24px 60px rgb(var(--black-rgb) / 0.6),
-    0 0 40px rgb(var(--primary-rgb) / 0.08);
-  animation: slideUpModal 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 24px 60px rgb(var(--black-rgb) / 0.6);
   color: var(--text-primary);
 }
 
@@ -1403,18 +1295,6 @@ body::after {
   .modal-box-glow {
     padding: 20px 18px;
     border-radius: 16px;
-  }
-}
-
-@keyframes slideUpModal {
-  from {
-    opacity: 0;
-    transform: translateY(20px) scale(0.96);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
   }
 }
 
@@ -1472,7 +1352,7 @@ body::after {
 }
 
 .btn-modal-submit {
-  background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+  background: var(--primary-hover);
   border: none;
   border-radius: 10px;
   color: var(--white);
@@ -1480,13 +1360,11 @@ body::after {
   font-size: 14px;
   font-weight: 700;
   padding: 10px 22px;
-  box-shadow: 0 4px 14px rgb(var(--primary-rgb) / 0.35);
   transition: opacity 0.2s, transform 0.15s;
 }
 
 .btn-modal-submit:hover {
   opacity: 0.9;
-  transform: translateY(-1px);
 }
 
 /* ============================================================
@@ -1506,10 +1384,6 @@ body::after {
   padding: 6px 10px;
 }
 
-.btn-action:hover {
-  transform: translateY(-1px);
-}
-
 .btn-action.blue {
   background: rgb(var(--primary-rgb) / 0.15);
   color: var(--primary-light);
@@ -1518,7 +1392,6 @@ body::after {
 
 .btn-action.blue:hover {
   background: rgb(var(--primary-rgb) / 0.28);
-  box-shadow: 0 4px 12px rgb(var(--primary-rgb) / 0.25);
 }
 
 .btn-action.red {
@@ -1529,7 +1402,6 @@ body::after {
 
 .btn-action.red:hover {
   background: rgb(var(--error-rgb) / 0.28);
-  box-shadow: 0 4px 12px rgb(var(--error-rgb) / 0.25);
 }
 
 /* Botón de acción con ícono + texto (p.ej. "Ver Detalles"): .btn-action solo
@@ -1556,7 +1428,7 @@ body::after {
 
 .chip-btn {
   padding: 8px 16px;
-  border-radius: 20px;
+  border-radius: 12px;
   border: 1px solid var(--glass-border);
   background: rgb(var(--white-rgb) / 0.03);
   color: var(--text-secondary);
@@ -1747,22 +1619,14 @@ body::after {
     color: var(--white);
     box-shadow: 0 6px 22px rgb(var(--black-rgb) / 0.45);
     cursor: pointer;
-    animation: scrollHintBounce 1.4s ease-in-out infinite;
   }
-}
-
-@keyframes scrollHintBounce {
-  0%, 100% { transform: translateX(-50%) translateY(0); }
-  50% { transform: translateX(-50%) translateY(6px); }
 }
 
 .room-card {
   position: relative;
   background: rgb(var(--bg-gradient-end-rgb) / 0.45);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border: 1px solid rgb(var(--white-rgb) / 0.08);
-  border-radius: 20px;
+  border-radius: 12px;
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -1770,30 +1634,10 @@ body::after {
   gap: 16px;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;
-  box-shadow: 0 4px 30px rgb(var(--black-rgb) / 0.2);
 }
 
 .room-card:hover {
-  transform: translateY(-5px);
   border-color: rgb(var(--white-rgb) / 0.18);
-  box-shadow: 0 12px 30px rgb(var(--black-rgb) / 0.4), 0 0 20px rgb(var(--primary-rgb) / 0.1);
-}
-
-.room-card-glow {
-  position: absolute;
-  top: -40px;
-  right: -40px;
-  width: 120px;
-  height: 120px;
-  background: radial-gradient(circle, var(--status-glow-color, transparent) 0%, transparent 70%);
-  opacity: 0.5;
-  pointer-events: none;
-  transition: opacity 0.3s ease, transform 0.3s ease;
-}
-
-.room-card:hover .room-card-glow {
-  opacity: 0.8;
-  transform: scale(1.1);
 }
 
 .room-card-header {
@@ -1954,7 +1798,7 @@ body::after {
 
 .room-card.is-selected {
   border-color: rgb(var(--primary-light-rgb) / 0.6);
-  box-shadow: 0 0 0 2px rgb(var(--primary-light-rgb) / 0.4), 0 12px 30px rgb(var(--black-rgb) / 0.4);
+  box-shadow: 0 0 0 2px rgb(var(--primary-light-rgb) / 0.4);
 }
 
 .room-card.is-disabled {
@@ -1965,7 +1809,6 @@ body::after {
 
 .room-card.is-disabled:hover {
   transform: none;
-  box-shadow: 0 4px 30px rgb(var(--black-rgb) / 0.2);
 }
 
 /* Selector de hoteles (/hoteles) */
@@ -1978,11 +1821,10 @@ body::after {
   overflow-y: auto;
   overflow-x: hidden;
   padding: 48px 24px;
-  /* Above the decorative body orbs (z-index 0), which otherwise swallow clicks on wide screens. */
   position: relative;
   z-index: 1;
   box-sizing: border-box;
-  background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+  background: var(--bg-gradient-start);
   color: var(--text-primary);
 }
 
@@ -2043,14 +1885,11 @@ body::after {
   cursor: pointer;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
-  border-radius: 20px;
-  backdrop-filter: blur(20px);
+  border-radius: 12px;
   transition: all 0.3s ease;
 }
 
 .hotel-card:hover:not(:disabled) {
-  transform: translateY(-5px);
-  box-shadow: 0 15px 30px -10px rgb(var(--black-rgb) / 0.3);
   border-color: rgb(var(--white-rgb) / 0.2);
 }
 

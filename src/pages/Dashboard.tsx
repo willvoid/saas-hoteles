@@ -594,7 +594,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onLogout, onSwitchHotel }) 
       {/* Main Content Area */}
       <div className="dashboard-content">
         {activeTab === 'home' && canAccessTab(role, 'home') && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', animation: 'fadeIn 0.4s ease' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
             <div className="dashboard-header">
               <h1>¡Hola, {user.nombre}!</h1>
               <p>Bienvenido al sistema de gestión. Aquí tienes un resumen.</p>
@@ -602,7 +602,6 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onLogout, onSwitchHotel }) 
 
             <div className="stats-grid">
               <div className="stat-card" onClick={() => navigateTo('reservas')} style={{ cursor: 'pointer' }}>
-                <div className="stat-card-glow"></div>
                 <div className="stat-icon blue">
                   <CalendarDays size={24} />
                 </div>
@@ -613,7 +612,6 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onLogout, onSwitchHotel }) 
               </div>
 
               <div className="stat-card" onClick={() => navigateTo('clientes')} style={{ cursor: 'pointer' }}>
-                <div className="stat-card-glow"></div>
                 <div className="stat-icon purple">
                   <Users size={24} />
                 </div>
@@ -624,7 +622,6 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onLogout, onSwitchHotel }) 
               </div>
 
               <div className="stat-card">
-                <div className="stat-card-glow"></div>
                 <div className="stat-icon" style={{ background: tint('success', 0.15), color: COLORS.successLight }}>
                   <TrendingUp size={24} />
                 </div>

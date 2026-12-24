@@ -156,7 +156,7 @@ export function NotificationBell({
             width: `${panelPosition.width}px`,
             maxHeight: `${panelPosition.maxHeight}px`,
             overflowY: 'auto',
-            background: tint('bgStart', 0.98),
+            background: COLORS.bgStart,
             border: '1px solid var(--glass-border)',
             borderRadius: '14px',
             boxShadow: `0 12px 32px ${tint('black', 0.4)}`,

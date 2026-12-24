@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
-import { tint } from '../constants/colors';
+import { COLORS, tint } from '../constants/colors';
 
 interface ModalProps {
   isOpen: boolean;
@@ -35,27 +35,23 @@ export function Modal({ isOpen, onClose, title, children, maxWidth = 500, footer
         position: 'fixed',
         inset: 0,
         backgroundColor: tint('black', 0.65),
-        backdropFilter: 'blur(8px)',
-        WebkitBackdropFilter: 'blur(8px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         zIndex: 1000,
-        padding: '20px',
-        animation: 'fadeIn 0.2s ease-out'
+        padding: '20px'
       }}
       onClick={onClose}
     >
       <div 
         style={{
-          background: tint('bgStart', 0.95),
+          background: COLORS.bgStart,
           border: '1px solid var(--glass-border)',
-          borderRadius: '20px',
+          borderRadius: '12px',
           width: '100%',
           maxWidth: `${maxWidth}px`,
           boxShadow: `0 25px 50px -12px ${tint('black', 0.5)}`,
           overflow: 'hidden',
-          animation: 'fadeIn 0.25s ease-out',
           display: 'flex',
           flexDirection: 'column',
           maxHeight: '90vh'

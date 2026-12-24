@@ -1,5 +1,4 @@
 import React, { ReactNode } from 'react';
-import { COLORS } from '../constants/colors';
 
 interface ModuleLayoutProps {
   title: string;
@@ -24,11 +23,7 @@ export function ModuleLayout({ title, description, actions, children }: ModuleLa
             marginBottom: '8px', 
             fontSize: '28px', 
             textAlign: 'left', 
-            wordBreak: 'break-word',
-            background: `linear-gradient(135deg, ${COLORS.white}, ${COLORS.textSecondary})`,
-            WebkitBackgroundClip: 'text',
-            backgroundClip: 'text',
-            WebkitTextFillColor: 'transparent'
+            wordBreak: 'break-word'
           }}>
             {title}
           </h1>

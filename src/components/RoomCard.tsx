@@ -75,15 +75,12 @@ export function RoomCard({
   return (
     <div
       className={classNames}
-      style={{ '--status-glow-color': occupancyStyle.bg } as React.CSSProperties}
       role={selectable ? 'button' : undefined}
       tabIndex={selectable ? (disabled ? -1 : 0) : undefined}
       aria-pressed={selectable ? selected : undefined}
       onClick={selectable ? handleClick : undefined}
       onKeyDown={selectable ? handleKeyDown : undefined}
     >
-      <div className="room-card-glow" />
-
       <div className="room-card-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
           {principal ? (

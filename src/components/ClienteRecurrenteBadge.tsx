@@ -26,7 +26,6 @@ export function ClienteRecurrenteBadge({
         backgroundColor: tint('success', 0.14),
         color: COLORS.success,
         border: `1px solid ${tint('success', 0.35)}`,
-        boxShadow: `0 0 10px ${tint('success', 0.1)}`,
       }
     : {
         backgroundColor: tint('textSecondary', 0.12),

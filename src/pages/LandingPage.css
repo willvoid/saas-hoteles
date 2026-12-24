@@ -59,6 +59,16 @@
   animation-delay: -10s;
 }
 
+@keyframes float {
+  0% {
+    transform: translate(0, 0);
+  }
+
+  100% {
+    transform: translate(50px, 50px);
+  }
+}
+
 /* Navbar */
 .landing-navbar {
   position: fixed;
