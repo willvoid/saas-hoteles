@@ -1,39 +1,18 @@
-import { Link } from 'react-router-dom';
-import { MessageCircle } from 'lucide-react';
 import { buildWhatsAppUrl } from '../../utils/landing';
-import { REGISTER_PATH, TRIAL_DAYS } from './content';
 
 const WHATSAPP_MESSAGE = 'Hola, quiero más información sobre el sistema de gestión hotelera.';
 
+// Renders nothing when no number is configured.
 export default function WhatsAppContact() {
   const whatsappUrl = buildWhatsAppUrl(import.meta.env.VITE_WHATSAPP_NUMBER, WHATSAPP_MESSAGE);
+  if (!whatsappUrl) return null;
 
   return (
-    <section className="home-section home-contact" aria-labelledby="home-contact-title">
-      <h2 id="home-contact-title" className="home-section-title">
-        ¿Tenés dudas? Hablemos
-      </h2>
-      <p className="home-section-lead">
-        {whatsappUrl
-          ? 'Escribinos por WhatsApp y te mostramos el sistema funcionando con un hotel como el tuyo.'
-          : 'Creá tu cuenta de prueba y empezá a explorar el sistema.'}
-      </p>
-      <div className="home-hero-actions">
-        {whatsappUrl && (
-          <a
-            href={whatsappUrl}
-            className="home-btn home-btn-whatsapp home-btn-lg"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <MessageCircle size={18} aria-hidden="true" />
-            Escribir por WhatsApp
-          </a>
-        )}
-        <Link to={REGISTER_PATH} className="home-btn home-btn-primary home-btn-lg">
-          Probar gratis {TRIAL_DAYS} días
-        </Link>
-      </div>
-    </section>
+    <>
+      <p>Si tu pregunta no está aquí, escríbenos. También te mostramos el sistema con un hotel como el tuyo.</p>
+      <a href={whatsappUrl} className="home-btn home-btn-quiet" target="_blank" rel="noopener noreferrer">
+        Escribir por WhatsApp
+      </a>
+    </>
   );
 }

@@ -1,22 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildWhatsAppUrl, pickHighlightedPlan } from './landing';
-import type { PublicPlan } from './plans';
-
-const plan = (codigo: string): PublicPlan => ({
-  codigo,
-  nombre: codigo,
-  precio_mensual: 1,
-  precio_anual: null,
-  moneda: 'PYG',
-  max_habitaciones: null,
-  max_usuarios: null,
-  max_hoteles: null,
-  mod_contabilidad: false,
-  precio_hotel_adicional: null,
-  precio_hotel_adicional_anual: null,
-  contacto_ventas: false,
-  modulos: [],
-});
+import { buildWhatsAppUrl, folioTotal } from './landing';
 
 describe('buildWhatsAppUrl', () => {
   it('returns null when the number is missing or blank', () => {
@@ -40,20 +23,12 @@ describe('buildWhatsAppUrl', () => {
   });
 });
 
-describe('pickHighlightedPlan', () => {
-  it('returns null for no plans', () => {
-    expect(pickHighlightedPlan([])).toBeNull();
+describe('folioTotal', () => {
+  it('adds the nights and every charge', () => {
+    expect(folioTotal({ nights: 3, rate: 280000, charges: [{ amount: 45000 }, { amount: 30000 }] })).toBe(915000);
   });
 
-  it('returns null for a single plan', () => {
-    expect(pickHighlightedPlan([plan('a')])).toBeNull();
-  });
-
-  it('picks the middle plan of three', () => {
-    expect(pickHighlightedPlan([plan('a'), plan('b'), plan('c')])).toBe('b');
-  });
-
-  it('picks the upper-middle plan of two', () => {
-    expect(pickHighlightedPlan([plan('a'), plan('b')])).toBe('b');
+  it('is only the lodging when there are no charges', () => {
+    expect(folioTotal({ nights: 2, rate: 350000, charges: [] })).toBe(700000);
   });
 });

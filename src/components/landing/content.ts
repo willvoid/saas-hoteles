@@ -1,104 +1,119 @@
-import { BarChart3, BedDouble, Building2, CalendarDays, Calculator, Receipt, Wallet } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-
 export const TRIAL_DAYS = 30;
 export const REGISTER_PATH = '/registro';
 
-export const TRUST_ITEMS = ['Factura electrónica SIFEN', 'Soporte por WhatsApp', 'Sin contratos de permanencia'];
-
-export interface FeatureItem {
-  icon: LucideIcon;
-  title: string;
-  description: string;
+interface FeatureArea {
+  area: string;
+  items: { title: string; description: string }[];
 }
 
-export const FEATURES: FeatureItem[] = [
+export const FEATURE_AREAS: FeatureArea[] = [
   {
-    icon: CalendarDays,
-    title: 'Reservas y calendario',
-    description: 'Cargá reservas, controlá la disponibilidad y seguí cada estadía desde un solo lugar.',
+    area: 'Recepción',
+    items: [
+      {
+        title: 'Reservas y calendario',
+        description: 'Carga reservas, revisa la disponibilidad y sigue cada estadía hasta el check-out.',
+      },
+      {
+        title: 'Caja y cobros',
+        description: 'Los consumos y pagos van a la cuenta del huésped, y la caja se abre y se cierra por turno.',
+      },
+    ],
   },
   {
-    icon: Receipt,
-    title: 'Factura electrónica SIFEN',
-    description:
-      'Emití facturas electrónicas válidas ante la DNIT directo desde la cuenta del huésped. Sin copiar datos a otro sistema.',
+    area: 'Habitaciones',
+    items: [
+      {
+        title: 'Estado de limpieza',
+        description: 'El personal marca cada cuarto cuando termina y recepción lo ve en el momento.',
+      },
+      {
+        title: 'Tipos y tarifas',
+        description: 'Define tipos de habitación y sus tarifas según la fecha.',
+      },
+    ],
   },
   {
-    icon: Wallet,
-    title: 'Caja y cobros',
-    description: 'Registrá consumos y pagos en el folio de cada huésped y controlá la caja por turno.',
-  },
-  {
-    icon: BedDouble,
-    title: 'Habitaciones y limpieza',
-    description: 'Administrá tipos de habitación, tarifas y el estado de limpieza de cada cuarto en tiempo real.',
-  },
-  {
-    icon: Calculator,
-    title: 'Contabilidad',
-    description: 'Plan de cuentas, cierre mensual y reportes financieros, sin planillas sueltas.',
-  },
-  {
-    icon: Building2,
-    title: 'Multi-hotel y equipo',
-    description: 'Gestioná varios hoteles con una misma cuenta e invitá a tu equipo con roles y permisos.',
-  },
-  {
-    icon: BarChart3,
-    title: 'Reportes',
-    description: 'Mirá la ocupación y los resultados de tu hotel para decidir con datos.',
+    area: 'Administración',
+    items: [
+      {
+        title: 'Factura electrónica SIFEN',
+        description: 'Emite facturas válidas ante la DNIT desde la cuenta del huésped, sin copiar datos a otro sistema.',
+      },
+      {
+        title: 'Contabilidad y reportes',
+        description: 'Plan de cuentas, cierre mensual, ocupación y resultados.',
+      },
+      {
+        title: 'Varios hoteles, un equipo',
+        description: 'Administra más de un hotel con la misma cuenta y da a cada persona el rol que le toca.',
+      },
+    ],
   },
 ];
 
-export interface FaqItem {
-  question: string;
-  answer: string;
+interface FaqGroup {
+  topic: string;
+  items: { question: string; answer: string }[];
 }
 
-export const FAQS: FaqItem[] = [
+export const FAQ_GROUPS: FaqGroup[] = [
   {
-    question: '¿Las facturas electrónicas son válidas ante la DNIT?',
-    answer:
-      'Sí. El sistema emite los documentos a través de SIFEN, el sistema oficial de facturación electrónica de Paraguay.',
+    topic: 'Prueba y pagos',
+    items: [
+      {
+        question: '¿Qué incluye la prueba gratis?',
+        answer: `${TRIAL_DAYS} días para usar el sistema con tu propio hotel: reservas, habitaciones, caja y el resto de las funciones de gestión.`,
+      },
+      {
+        question: '¿Necesito una tarjeta para empezar?',
+        answer: 'No. Te registras con tu correo, sin cargar ningún medio de pago.',
+      },
+      {
+        question: `¿Qué pasa al terminar los ${TRIAL_DAYS} días?`,
+        answer:
+          'Contáctanos para activar el plan que elijas. Mientras tanto, tu hotel queda en modo de solo lectura: puedes consultar tu información, pero no cargar movimientos nuevos.',
+      },
+      {
+        question: '¿Hay contrato de permanencia?',
+        answer: 'No. Pagas mes a mes y puedes cancelar cuando quieras.',
+      },
+      {
+        question: '¿Puedo cambiar de plan más adelante?',
+        answer: 'Sí. Si tu hotel crece, escríbenos y te ayudamos a pasar a un plan con más capacidad.',
+      },
+    ],
   },
   {
-    question: '¿Qué necesito para facturar electrónicamente?',
-    answer:
-      'Estar habilitado como emisor electrónico ante la DNIT y tener tu firma digital. Si todavía no lo tenés, te guiamos en el proceso.',
+    topic: 'Factura electrónica',
+    items: [
+      {
+        question: '¿Las facturas son válidas ante la DNIT?',
+        answer: 'Sí. Se emiten a través de SIFEN, el sistema oficial de facturación electrónica de Paraguay.',
+      },
+      {
+        question: '¿Qué necesito para facturar?',
+        answer:
+          'Estar habilitado como emisor electrónico ante la DNIT y tener tu firma digital. Si todavía no los tienes, te guiamos en el proceso.',
+      },
+    ],
   },
   {
-    question: '¿Hay contrato de permanencia?',
-    answer: 'No. Pagás mes a mes y podés cancelar cuando quieras.',
-  },
-  {
-    question: '¿Me ayudan a cargar mis habitaciones y tarifas?',
-    answer: 'Sí. Te acompañamos en la configuración inicial para que empieces a operar desde el primer día.',
-  },
-  {
-    question: '¿Qué incluye la prueba gratis?',
-    answer: `Tenés ${TRIAL_DAYS} días para usar el sistema con tu propio hotel: reservas, habitaciones, caja y el resto de las funciones de gestión.`,
-  },
-  {
-    question: '¿Necesito una tarjeta para empezar?',
-    answer: 'No. Te registrás con tu correo y empezás a usar el sistema sin cargar ningún medio de pago.',
-  },
-  {
-    question: `¿Qué pasa al terminar los ${TRIAL_DAYS} días?`,
-    answer:
-      'Contactanos para activar el plan que elijas. Mientras tanto, tu hotel queda en modo de solo lectura: podés consultar tu información, pero no cargar movimientos nuevos.',
-  },
-  {
-    question: '¿Puedo cambiar de plan más adelante?',
-    answer: 'Sí. Si tu hotel crece, escribinos y te ayudamos a pasar a un plan con más capacidad.',
-  },
-  {
-    question: '¿Mis datos están seguros?',
-    answer:
-      'La información de cada hotel está aislada: solo las personas de tu equipo con acceso pueden verla. Cada usuario ingresa con su propia cuenta.',
-  },
-  {
-    question: '¿Cómo contacto a soporte?',
-    answer: 'Escribinos por WhatsApp desde esta página y te respondemos lo antes posible.',
+    topic: 'Datos y soporte',
+    items: [
+      {
+        question: '¿Me ayudan a cargar mis habitaciones y tarifas?',
+        answer: 'Sí. Te acompañamos en la configuración inicial.',
+      },
+      {
+        question: '¿Mis datos están seguros?',
+        answer:
+          'La información de cada hotel está aislada: solo las personas de tu equipo con acceso pueden verla. Cada usuario ingresa con su propia cuenta.',
+      },
+      {
+        question: '¿Cómo contacto a soporte?',
+        answer: 'Por WhatsApp, desde esta página. Te respondemos lo antes posible.',
+      },
+    ],
   },
 ];
