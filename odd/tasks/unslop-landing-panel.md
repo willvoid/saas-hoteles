@@ -6,12 +6,9 @@ Branch: `feat/unslop-landing-panel`, from `main`. Delivery strategy: `ask-on-ris
 Replace the generic AI look of the system landing (`/`) and the panel.
 
 ## Scope
-- Landing `/`: `unslop` profile plus `professional-web-design`. Layout, type, color and copy.
+- Landing `/`: `unslop` only, over the original dark centered design (changed by the user, see T3).
 - Panel (and the sign-in screens that share its styles): `unslop` only. Same layout, colors and behavior.
 - Out: `/h/:slug` (user chose `/`), plan texts stored in the database, panel copy.
-
-## Idea of the landing
-The occupancy sheet every front desk knows shows what the system does: pick a stay, see its folio.
 
 ## Decisions
 - "Más elegido" removed: it was assigned to the middle plan by position, not by sales.
@@ -21,8 +18,14 @@ The occupancy sheet every front desk knows shows what the system does: pick a st
 ## Tasks
 - [x] T1 Landing. Route: inline, the visual result needs browser iteration.
 - [x] T2 Panel. Route: inline, mostly one file (`src/index.css`).
+- [x] T3 Landing again. The user rejected the T1 redesign as too busy and asked for the previous design with only `unslop`.
+  T1 sheet, font and tokens removed; previous structure restored without orbs, blur, gradients, glows and stock phrases. Route: inline.
 
-## Evidence
+## Evidence (T3)
+- `npx vitest run`: 767 passed (the two `folioTotal` tests left with the sheet). `npx vite build`, `tsc` and `eslint` on the landing: ok.
+- Browser: 1366 and 375px reviewed, 320px without horizontal overflow, mobile menu opens and closes.
+
+## Evidence (T1, T2)
 - RED then GREEN: `folioTotal` in `src/utils/landing.test.ts`. No RED for the visual changes.
 - `npx vitest run`: 769 passed. `npx vite build`: ok.
 - `tsc` and `eslint` on touched files: only errors that were already there (`FileText`, unused `React`, an effect in `CleanStatus`).

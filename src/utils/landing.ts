@@ -7,14 +7,3 @@ export function buildWhatsAppUrl(rawNumber: string | undefined, message?: string
   const base = `https://wa.me/${digits}`;
   return message ? `${base}?text=${encodeURIComponent(message)}` : base;
 }
-
-interface FolioInput {
-  nights: number;
-  rate: number;
-  charges: { amount: number }[];
-}
-
-// Total of the sample folio shown on the landing: lodging plus charges.
-export function folioTotal({ nights, rate, charges }: FolioInput): number {
-  return charges.reduce((sum, charge) => sum + charge.amount, nights * rate);
-}

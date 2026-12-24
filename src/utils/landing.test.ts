@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildWhatsAppUrl, folioTotal } from './landing';
+import { buildWhatsAppUrl } from './landing';
 
 describe('buildWhatsAppUrl', () => {
   it('returns null when the number is missing or blank', () => {
@@ -20,15 +20,5 @@ describe('buildWhatsAppUrl', () => {
     expect(buildWhatsAppUrl('595981123456', 'Hola, quiero info')).toBe(
       'https://wa.me/595981123456?text=Hola%2C%20quiero%20info',
     );
-  });
-});
-
-describe('folioTotal', () => {
-  it('adds the nights and every charge', () => {
-    expect(folioTotal({ nights: 3, rate: 280000, charges: [{ amount: 45000 }, { amount: 30000 }] })).toBe(915000);
-  });
-
-  it('is only the lodging when there are no charges', () => {
-    expect(folioTotal({ nights: 2, rate: 350000, charges: [] })).toBe(700000);
   });
 });

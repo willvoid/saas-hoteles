@@ -42,18 +42,6 @@
   --white: #ffffff;
   --black: #000000;
 
-  /* Public landing (/): light and flat. Strong color is reserved for stays on the sheet and the main action. */
-  --landing-ground: #ffffff;
-  --landing-band: #e6ecf4;
-  --landing-ink: #10203a;
-  --landing-muted: #465670;
-  --landing-line: #bcc8d9;
-  --landing-action: #1d4ed8;
-  --landing-action-hover: #163caa;
-  --landing-stay-reserved: #bfd3fb;
-  --landing-stay-done: #d3d9e2;
-  --landing-error: #b42318;
-
   /* RGB channels, for translucent variants: rgb(var(--success-rgb) / 0.15).
      Each triplet must match the hex of the color named in the comment. */
   --primary-rgb: 59 130 246; /* --primary-color */
