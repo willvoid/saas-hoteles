@@ -24,6 +24,8 @@ Replace the generic AI look of the system landing (`/`) and the panel.
   sample folio, Figtree font, banded sections, action right under each price, sales plan in dark. Same sections and order. Route: inline.
   Look approved by the user.
 - [x] T5 Dark mode for the landing, asked by the user: button in the bar, follows the device until the visitor chooses. Route: inline.
+- [x] T6 Electronic invoicing removed from the landing: it is out of the MVP (user decision). Plan texts still come with it from the
+  `planes` table, so `mvpModules` filters them; no migration. RED then GREEN in `src/utils/plans.test.ts`. Route: inline.
 
 ## Evidence (T5)
 - RED then GREEN: `resolveTheme` in `src/utils/theme.test.ts`. `npx vitest run`: 770 passed. `vite build`, `tsc` and `eslint` on touched files: ok.

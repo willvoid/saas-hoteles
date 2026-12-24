@@ -68,3 +68,9 @@ export function planFeatures(plan: PublicPlan): string[] {
     plan.mod_contabilidad ? 'Módulo de contabilidad incluido' : 'Sin módulo de contabilidad',
   ];
 }
+
+// Electronic invoicing is out of the MVP, but the plans table still lists it.
+// Remove this filter when the feature ships.
+export function mvpModules(modulos: string[]): string[] {
+  return modulos.filter((modulo) => !/sifen|factura(ción)? electrónica/i.test(modulo));
+}

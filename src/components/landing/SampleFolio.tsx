@@ -26,7 +26,7 @@ export default function SampleFolio() {
             <dd>{formatGs(TOTAL)}</dd>
           </div>
         </dl>
-        <p className="home-sample-status">Factura electrónica emitida</p>
+        <p className="home-sample-status">Cuenta pagada</p>
       </div>
       <figcaption>Ejemplo con datos ficticios</figcaption>
     </figure>

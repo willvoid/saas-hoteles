@@ -1,4 +1,4 @@
-import { BarChart3, BedDouble, Building2, CalendarDays, Calculator, Receipt, Wallet } from 'lucide-react';
+import { BarChart3, BedDouble, Building2, CalendarDays, Calculator, Wallet } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 export const TRIAL_DAYS = 30;
@@ -15,12 +15,6 @@ export const FEATURES: FeatureItem[] = [
     icon: CalendarDays,
     title: 'Reservas y calendario',
     description: 'Carga reservas, controla la disponibilidad y sigue cada estadía.',
-  },
-  {
-    icon: Receipt,
-    title: 'Factura electrónica SIFEN',
-    description:
-      'Emite facturas electrónicas válidas ante la DNIT directo desde la cuenta del huésped. Sin copiar datos a otro sistema.',
   },
   {
     icon: Wallet,
@@ -55,16 +49,6 @@ export interface FaqItem {
 }
 
 export const FAQS: FaqItem[] = [
-  {
-    question: '¿Las facturas electrónicas son válidas ante la DNIT?',
-    answer:
-      'Sí. El sistema emite los documentos a través de SIFEN, el sistema oficial de facturación electrónica de Paraguay.',
-  },
-  {
-    question: '¿Qué necesito para facturar electrónicamente?',
-    answer:
-      'Estar habilitado como emisor electrónico ante la DNIT y tener tu firma digital. Si todavía no lo tienes, te guiamos en el proceso.',
-  },
   {
     question: '¿Hay contrato de permanencia?',
     answer: 'No. Pagas mes a mes y puedes cancelar cuando quieras.',

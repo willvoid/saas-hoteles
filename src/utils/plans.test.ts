@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { annualSavings, hotelsLabel, limitLabel, planFeatures } from './plans';
+import { annualSavings, hotelsLabel, limitLabel, planFeatures, mvpModules } from './plans';
 import type { PublicPlan } from './plans';
 
 const base: PublicPlan = {
@@ -83,5 +83,19 @@ describe('hotelsLabel', () => {
 
   it('falls back to a plain count', () => {
     expect(hotelsLabel(base)).toBe('1 hotel por cuenta');
+  });
+});
+
+describe('mvpModules', () => {
+  it('drops every electronic invoicing line and keeps the rest in order', () => {
+    expect(
+      mvpModules([
+        'Todo lo del plan Básico',
+        'Factura electrónica SIFEN incluida',
+        'Facturación electrónica desde el folio del huésped, sin sistemas aparte',
+        'Acompañamiento en la habilitación SIFEN',
+        'Contabilidad: plan de cuentas, cierre mensual y reportes financieros',
+      ]),
+    ).toEqual(['Todo lo del plan Básico', 'Contabilidad: plan de cuentas, cierre mensual y reportes financieros']);
   });
 });

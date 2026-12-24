@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
-import { annualSavings, planFeatures } from '../../utils/plans';
+import { annualSavings, mvpModules, planFeatures } from '../../utils/plans';
 import type { PublicPlan } from '../../utils/plans';
 import { formatGs } from '../../utils/currency';
 import { buildWhatsAppUrl } from '../../utils/landing';
@@ -20,6 +20,7 @@ type Billing = 'monthly' | 'annual';
 
 function PlanCard({ plan, billing }: { plan: PublicPlan; billing: Billing }) {
   const savings = annualSavings(plan);
+  const modules = mvpModules(plan.modulos);
   const bySales = plan.contacto_ventas;
   const showAnnual = billing === 'annual' && plan.precio_anual !== null && plan.precio_anual > 0;
   const price = showAnnual ? (plan.precio_anual as number) : plan.precio_mensual;
@@ -72,11 +73,11 @@ function PlanCard({ plan, billing }: { plan: PublicPlan; billing: Billing }) {
           </li>
         ))}
       </ul>
-      {plan.modulos.length > 0 && (
+      {modules.length > 0 && (
         <>
           <p className="home-plan-modules-title">Qué incluye</p>
           <ul className="home-plan-features home-plan-modules">
-            {plan.modulos.map((modulo) => (
+            {modules.map((modulo) => (
               <li key={modulo}>
                 <Check size={16} aria-hidden="true" />
                 <span>{modulo}</span>
