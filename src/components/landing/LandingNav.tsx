@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Hotel, Menu, X } from 'lucide-react';
+import { Hotel, Menu, Moon, Sun, X } from 'lucide-react';
+import type { Theme } from '../../utils/theme';
 import { REGISTER_PATH } from './content';
 
 interface LandingNavProps {
   isSignedIn: boolean;
+  theme: Theme;
+  onToggleTheme: () => void;
 }
 
 const LINKS = [
@@ -13,7 +16,7 @@ const LINKS = [
   { href: '#faq', label: 'Preguntas' },
 ];
 
-export default function LandingNav({ isSignedIn }: LandingNavProps) {
+export default function LandingNav({ isSignedIn, theme, onToggleTheme }: LandingNavProps) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
@@ -26,6 +29,16 @@ export default function LandingNav({ isSignedIn }: LandingNavProps) {
           </span>
           <span>Gestión Hotelera</span>
         </Link>
+
+        <button
+          type="button"
+          className="home-theme-toggle"
+          aria-label={theme === 'dark' ? 'Usar modo claro' : 'Usar modo oscuro'}
+          title={theme === 'dark' ? 'Usar modo claro' : 'Usar modo oscuro'}
+          onClick={onToggleTheme}
+        >
+          {theme === 'dark' ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
+        </button>
 
         <button
           type="button"

@@ -42,6 +42,23 @@
   --white: #ffffff;
   --black: #000000;
 
+  /* Public landing (/): light theme. The dark one overrides these below. */
+  --landing-ground: #ffffff;
+  --landing-band: #f3f6fa;
+  --landing-surface: #ffffff;
+  --landing-panel: #0f1f3a;
+  --landing-on-panel: #d9e0ea;
+  --landing-ink: #0f1f3a;
+  --landing-muted: #4b5b74;
+  --landing-line: #d9e0ea;
+  --landing-action: #1d4ed8;
+  --landing-action-hover: #1e40af;
+  --landing-accent: #1d4ed8;
+  --landing-success: #047857;
+  --landing-whatsapp: #047857;
+  --landing-whatsapp-hover: #065f46;
+  --landing-error: #b42318;
+
   /* RGB channels, for translucent variants: rgb(var(--success-rgb) / 0.15).
      Each triplet must match the hex of the color named in the comment. */
   --primary-rgb: 59 130 246; /* --primary-color */
@@ -57,6 +74,22 @@
   --orange-rgb: 249 115 22; /* --orange-color */
   --white-rgb: 255 255 255; /* --white */
   --black-rgb: 0 0 0; /* --black */
+}
+
+[data-landing-theme='dark'] {
+  --landing-ground: #0f172a;
+  --landing-band: #141f36;
+  --landing-surface: #1b2842;
+  --landing-panel: #1e3a6e;
+  --landing-ink: #f1f5fb;
+  --landing-muted: #a9b7cc;
+  --landing-line: #33435f;
+  --landing-action: #2563eb;
+  --landing-action-hover: #1d4ed8;
+  --landing-accent: #7fb0ff;
+  --landing-success: #34d399;
+  --landing-error: #fca5a5;
+  color-scheme: dark;
 }
 
 html {

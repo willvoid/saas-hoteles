@@ -32,21 +32,38 @@ function PlanCard({ plan, billing }: { plan: PublicPlan; billing: Billing }) {
       : null;
 
   return (
-    <li className="home-plan">
+    <li className={`home-plan${bySales ? ' is-sales' : ''}`}>
       <h3 className="home-plan-name">{plan.nombre}</h3>
       <p className="home-plan-price">
         {bySales && <span className="home-plan-period">Desde</span>}
         <span className="home-plan-amount">{formatGs(price)}</span>
         <span className="home-plan-period">{showAnnual ? '/ año' : '/ mes'}</span>
       </p>
-      <p className="home-plan-badge-slot">
+      <p className="home-plan-extra">
         {showAnnual && savings.monthsFree > 0 && (
-          <span className="home-badge">
+          <span className="home-plan-saving">
             {savings.monthsFree} {savings.monthsFree === 1 ? 'mes gratis' : 'meses gratis'} ({savings.percent}% menos)
           </span>
         )}
-        {extraHotel && <span className="home-badge">{extraHotel}</span>}
+        {extraHotel && <span>{extraHotel}</span>}
       </p>
+      {bySales && salesUrl ? (
+        <a
+          href={salesUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="home-btn home-btn-ghost home-plan-cta"
+        >
+          Hablar con ventas
+        </a>
+      ) : (
+        <Link
+          to={REGISTER_PATH}
+          className="home-btn home-btn-ghost home-plan-cta"
+        >
+          Probar gratis
+        </Link>
+      )}
       <ul className="home-plan-features">
         {planFeatures(plan).map((feature) => (
           <li key={feature}>
@@ -68,23 +85,6 @@ function PlanCard({ plan, billing }: { plan: PublicPlan; billing: Billing }) {
           </ul>
         </>
       )}
-      {bySales && salesUrl ? (
-        <a
-          href={salesUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="home-btn home-btn-ghost home-plan-cta"
-        >
-          Hablar con ventas
-        </a>
-      ) : (
-        <Link
-          to={REGISTER_PATH}
-          className="home-btn home-btn-ghost home-plan-cta"
-        >
-          Probar gratis
-        </Link>
-      )}
     </li>
   );
 }
@@ -94,7 +94,7 @@ export default function PricingSection({ plans, loading, error, onRetry }: Prici
   const hasAnnual = plans.some((p) => p.precio_anual !== null);
 
   return (
-    <section id="planes" className="home-section" aria-labelledby="home-plans-title">
+    <section id="planes" className="home-section home-section-band" aria-labelledby="home-plans-title">
       <h2 id="home-plans-title" className="home-section-title">
         Planes y precios
       </h2>

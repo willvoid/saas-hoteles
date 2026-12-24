@@ -4,8 +4,6 @@ import type { LucideIcon } from 'lucide-react';
 export const TRIAL_DAYS = 30;
 export const REGISTER_PATH = '/registro';
 
-export const TRUST_ITEMS = ['Factura electrónica SIFEN', 'Soporte por WhatsApp', 'Sin contratos de permanencia'];
-
 export interface FeatureItem {
   icon: LucideIcon;
   title: string;

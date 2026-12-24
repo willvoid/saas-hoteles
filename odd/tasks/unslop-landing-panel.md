@@ -20,6 +20,19 @@ Replace the generic AI look of the system landing (`/`) and the panel.
 - [x] T2 Panel. Route: inline, mostly one file (`src/index.css`).
 - [x] T3 Landing again. The user rejected the T1 redesign as too busy and asked for the previous design with only `unslop`.
   T1 sheet, font and tokens removed; previous structure restored without orbs, blur, gradients, glows and stock phrases. Route: inline.
+- [x] T4 More professional landing, after the reference the user gave (sifende.com.py): light ground, two-column hero with one static
+  sample folio, Figtree font, banded sections, action right under each price, sales plan in dark. Same sections and order. Route: inline.
+  Look approved by the user.
+- [x] T5 Dark mode for the landing, asked by the user: button in the bar, follows the device until the visitor chooses. Route: inline.
+
+## Evidence (T5)
+- RED then GREEN: `resolveTheme` in `src/utils/theme.test.ts`. `npx vitest run`: 770 passed. `vite build`, `tsc` and `eslint` on touched files: ok.
+- Browser: device preference, button, choice kept after reload; both themes at 1366px, dark at 320px without overflow.
+- Lowest text contrast: 5.17:1 dark, 5.48:1 light.
+
+## Evidence (T4)
+- `npx vitest run`: 767 passed. `vite build`, `tsc` and `eslint` on the landing: ok.
+- Browser: 375, 820, 1024 and 1366px reviewed; no horizontal overflow at 320 and 820px.
 
 ## Evidence (T3)
 - `npx vitest run`: 767 passed (the two `folioTotal` tests left with the sheet). `npx vite build`, `tsc` and `eslint` on the landing: ok.
