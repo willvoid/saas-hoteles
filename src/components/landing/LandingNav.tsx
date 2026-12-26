@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Hotel, Menu, Moon, Sun, X } from 'lucide-react';
+import { Hotel, Menu, X } from 'lucide-react';
+import ThemeToggle from '../ThemeToggle';
 import type { Theme } from '../../utils/theme';
 import { REGISTER_PATH } from './content';
 
@@ -30,15 +31,7 @@ export default function LandingNav({ isSignedIn, theme, onToggleTheme }: Landing
           <span>Gestión Hotelera</span>
         </Link>
 
-        <button
-          type="button"
-          className="home-theme-toggle"
-          aria-label={theme === 'dark' ? 'Usar modo claro' : 'Usar modo oscuro'}
-          title={theme === 'dark' ? 'Usar modo claro' : 'Usar modo oscuro'}
-          onClick={onToggleTheme}
-        >
-          {theme === 'dark' ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
-        </button>
+        <ThemeToggle theme={theme} onToggle={onToggleTheme} />
 
         <button
           type="button"

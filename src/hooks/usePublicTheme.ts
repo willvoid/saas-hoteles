@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { resolveTheme } from '../utils/theme';
 import type { Theme } from '../utils/theme';
 
-const STORAGE_KEY = 'landing-theme';
+const STORAGE_KEY = 'public-theme';
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 
 // Storage throws when the browser blocks site data.
@@ -22,7 +22,7 @@ function save(theme: Theme) {
   }
 }
 
-export function useLandingTheme(): { theme: Theme; toggleTheme: () => void } {
+export function usePublicTheme(): { theme: Theme; toggleTheme: () => void } {
   const [saved, setSaved] = useState<string | null>(readSaved);
   const [prefersDark, setPrefersDark] = useState(() => window.matchMedia(DARK_QUERY).matches);
 

@@ -9,6 +9,8 @@ import {
 } from '../services/authService';
 import type { SessionUser } from '../services/authService';
 import type { TenantInfo } from '../services/tenantService';
+import AuthLayout from '../components/AuthLayout';
+import { usePublicTheme } from '../hooks/usePublicTheme';
 import '../index.css';
 
 interface LoginProps {
@@ -18,6 +20,7 @@ interface LoginProps {
 }
 
 export default function Login({ setUser, setSuspendedTenant, setHasSession }: LoginProps) {
+  const { theme, toggleTheme } = usePublicTheme();
   const location = useLocation();
   // Motivo del redirect (p. ej. la cuenta fue desactivada mientras navegaba).
   const mensajeRedirect = (location.state as { mensaje?: string } | null)?.mensaje ?? null;
@@ -100,86 +103,84 @@ export default function Login({ setUser, setSuspendedTenant, setHasSession }: Lo
   };
 
   return (
-    <div className="auth-page-wrapper">
-      <div className="login-container">
-        <div className="login-header">
-          <div className="logo-icon">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 21h18"></path>
-              <path d="M9 8h1"></path>
-              <path d="M9 12h1"></path>
-              <path d="M9 16h1"></path>
-              <path d="M14 8h1"></path>
-              <path d="M14 12h1"></path>
-              <path d="M14 16h1"></path>
-              <path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path>
-            </svg>
-          </div>
-          <h2 className="login-title">Sistema de gestión hotelera</h2>
-          <p className="login-subtitle">Ingresa a tu cuenta para continuar</p>
+    <AuthLayout theme={theme} onToggleTheme={toggleTheme}>
+      <div className="login-header">
+        <div className="logo-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 21h18"></path>
+            <path d="M9 8h1"></path>
+            <path d="M9 12h1"></path>
+            <path d="M9 16h1"></path>
+            <path d="M14 8h1"></path>
+            <path d="M14 12h1"></path>
+            <path d="M14 16h1"></path>
+            <path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path>
+          </svg>
+        </div>
+        <h2 className="login-title">Sistema de gestión hotelera</h2>
+        <p className="login-subtitle">Ingresa a tu cuenta para continuar</p>
+      </div>
+
+      <form onSubmit={handleLogin}>
+        <div className="input-group">
+          <label htmlFor="email">Correo electrónico</label>
+          <input
+            id="email"
+            type="email"
+            className="input-field"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="ej. admin@hotel.com"
+            required
+            autoComplete="email"
+          />
         </div>
 
-        <form onSubmit={handleLogin}>
-          <div className="input-group">
-            <label htmlFor="email">Correo electrónico</label>
-            <input
-              id="email"
-              type="email"
-              className="input-field"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="ej. admin@hotel.com"
-              required
-              autoComplete="email"
-            />
-          </div>
+        <div className="input-group">
+          <label htmlFor="password">Contraseña</label>
+          <input
+            id="password"
+            type="password"
+            className="input-field"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+            required
+            autoComplete="current-password"
+          />
+        </div>
 
-          <div className="input-group">
-            <label htmlFor="password">Contraseña</label>
-            <input
-              id="password"
-              type="password"
-              className="input-field"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              required
-              autoComplete="current-password"
-            />
-          </div>
+        <button type="button" onClick={() => navigate('/recuperar-clave')} className="link-btn" style={{ marginBottom: '16px' }}>
+          ¿Olvidaste tu contraseña?
+        </button>
 
-          <button type="button" onClick={() => navigate('/recuperar-clave')} className="link-btn" style={{ marginBottom: '16px' }}>
-            ¿Olvidaste tu contraseña?
-          </button>
+        <button type="submit" className="login-btn" disabled={loading}>
+          {loading ? (
+            <>
+              <div className="loader"></div>
+              <span>Ingresando...</span>
+            </>
+          ) : (
+            'Iniciar Sesión'
+          )}
+        </button>
+      </form>
 
-          <button type="submit" className="login-btn" disabled={loading}>
-            {loading ? (
-              <>
-                <div className="loader"></div>
-                <span>Ingresando...</span>
-              </>
-            ) : (
-              'Iniciar Sesión'
-            )}
-          </button>
-        </form>
-
-        {error && (
-          <div className="status-message status-error">
-            {error}
-          </div>
-        )}
-        {info && (
-          <div className="status-message status-success">
-            {info}
-          </div>
-        )}
-        {unconfirmedEmail && (
-          <button type="button" onClick={handleResend} className="link-btn" style={{ marginTop: '12px' }} disabled={loading}>
-            Reenviar correo de verificación
-          </button>
-        )}
-      </div>
-    </div>
+      {error && (
+        <div className="status-message status-error">
+          {error}
+        </div>
+      )}
+      {info && (
+        <div className="status-message status-success">
+          {info}
+        </div>
+      )}
+      {unconfirmedEmail && (
+        <button type="button" onClick={handleResend} className="link-btn" style={{ marginTop: '12px' }} disabled={loading}>
+          Reenviar correo de verificación
+        </button>
+      )}
+    </AuthLayout>
   );
 }

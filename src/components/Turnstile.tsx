@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import type { Theme } from '../utils/theme';
 
 // Minimal typing of the Cloudflare Turnstile global (explicit render only).
 interface TurnstileRenderOptions {
@@ -54,13 +55,15 @@ export interface TurnstileHandle {
 }
 
 interface TurnstileProps {
+  // Changing it renders the widget again, which drops the current token.
+  theme: Theme;
   // Receives the single-use token, or null once it expired or failed.
   onToken: (token: string | null) => void;
 }
 
 const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined;
 
-const Turnstile = forwardRef<TurnstileHandle, TurnstileProps>(function Turnstile({ onToken }, ref) {
+const Turnstile = forwardRef<TurnstileHandle, TurnstileProps>(function Turnstile({ theme, onToken }, ref) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
   const onTokenRef = useRef(onToken);
@@ -83,7 +86,7 @@ const Turnstile = forwardRef<TurnstileHandle, TurnstileProps>(function Turnstile
         if (cancelled) return;
         widgetId.current = api.render(container, {
           sitekey: SITE_KEY,
-          theme: 'dark',
+          theme,
           callback: (token) => onTokenRef.current(token),
           'expired-callback': () => onTokenRef.current(null),
           'error-callback': () => onTokenRef.current(null),
@@ -95,10 +98,11 @@ const Turnstile = forwardRef<TurnstileHandle, TurnstileProps>(function Turnstile
 
     return () => {
       cancelled = true;
+      onTokenRef.current(null);
       if (widgetId.current && window.turnstile) window.turnstile.remove(widgetId.current);
       widgetId.current = null;
     };
-  }, []);
+  }, [theme]);
 
   if (!SITE_KEY) {
     return (

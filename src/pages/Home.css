@@ -119,8 +119,7 @@
   background: var(--landing-action);
 }
 
-.home-nav-toggle,
-.home-theme-toggle {
+.home-nav-toggle {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -134,12 +133,8 @@
   cursor: pointer;
 }
 
-.home-theme-toggle {
+.home-nav .theme-toggle {
   order: 1;
-}
-
-.home-theme-toggle:hover {
-  border-color: var(--landing-ink);
 }
 
 .home-nav-toggle {
@@ -581,7 +576,7 @@
     display: inline-flex;
   }
 
-  .home-theme-toggle {
+  .home-nav .theme-toggle {
     order: 0;
   }
 

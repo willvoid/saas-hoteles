@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import AuthLayout from '../components/AuthLayout';
 import Turnstile from '../components/Turnstile';
 import type { TurnstileHandle } from '../components/Turnstile';
 import { REGISTER_STEPS, registerFieldId, useRegisterWizard } from '../hooks/useRegisterWizard';
+import { usePublicTheme } from '../hooks/usePublicTheme';
 import { passwordStrength } from '../utils/registerValidation';
 import type { RegisterField } from '../utils/registerValidation';
 import '../index.css';
@@ -54,6 +56,8 @@ function FieldShell({ field, label, required = true, error, hint, span2, childre
 }
 
 export default function Register({ hasSession }: RegisterProps) {
+  const { theme, toggleTheme } = usePublicTheme();
+  const layout = { theme, onToggleTheme: toggleTheme, pageClassName: 'register-page', cardClassName: 'register-card' };
   const navigate = useNavigate();
   const wizard = useRegisterWizard();
   const { step, values, errors, setValue, blurField, catalogs, geo } = wizard;
@@ -153,58 +157,54 @@ export default function Register({ hasSession }: RegisterProps) {
 
   if (hasSession) {
     return (
-      <div className="auth-page-wrapper register-page">
-        <div className="login-container register-card">
-          {header}
-          <div className="status-message status-success" role="status">
-            Ya iniciaste sesión. Para crear otro hotel entrá a tu lista de hoteles.
-          </div>
-          <Link to="/hoteles" className="login-btn register-link-btn">
-            Ir a mis hoteles
-          </Link>
+      <AuthLayout {...layout}>
+        {header}
+        <div className="status-message status-success" role="status">
+          Ya iniciaste sesión. Para crear otro hotel entrá a tu lista de hoteles.
         </div>
-      </div>
+        <Link to="/hoteles" className="login-btn register-link-btn">
+          Ir a mis hoteles
+        </Link>
+      </AuthLayout>
     );
   }
 
   if (wizard.done) {
     return (
-      <div className="auth-page-wrapper register-page">
-        <div className="login-container register-card">
-          <div className="login-header">
-            <h1 className="login-title" ref={headingRef} tabIndex={-1}>
-              ¡Casi listo!
-            </h1>
-          </div>
-          <div className="status-message status-success register-done" role="status">
-            <p>
-              Te enviamos un correo a <strong>{wizard.doneEmail}</strong> para confirmar tu cuenta. Si los datos son
-              correctos, lo vas a recibir en unos minutos.
-            </p>
-            <p>Después de confirmar, iniciá sesión y entrá a tu hotel.</p>
-          </div>
-          <p className="register-hint register-center">¿No lo ves? Revisá la carpeta de spam o correo no deseado.</p>
-          <button type="button" className="login-btn" onClick={() => navigate('/login')}>
-            Ir a iniciar sesión
-          </button>
-          <button
-            type="button"
-            className="link-btn"
-            onClick={wizard.resend}
-            disabled={wizard.resendStatus === 'sending'}
-          >
-            {wizard.resendStatus === 'sending' ? 'Reenviando...' : 'Reenviar correo'}
-          </button>
-          <div aria-live="polite">
-            {wizard.resendStatus === 'sent' && (
-              <div className="status-message status-success">Si la cuenta existe, te reenviamos el correo.</div>
-            )}
-            {wizard.resendStatus === 'error' && (
-              <div className="status-message status-error">No se pudo reenviar el correo. Intentá de nuevo en un rato.</div>
-            )}
-          </div>
+      <AuthLayout {...layout}>
+        <div className="login-header">
+          <h1 className="login-title" ref={headingRef} tabIndex={-1}>
+            ¡Casi listo!
+          </h1>
         </div>
-      </div>
+        <div className="status-message status-success register-done" role="status">
+          <p>
+            Te enviamos un correo a <strong>{wizard.doneEmail}</strong> para confirmar tu cuenta. Si los datos son
+            correctos, lo vas a recibir en unos minutos.
+          </p>
+          <p>Después de confirmar, iniciá sesión y entrá a tu hotel.</p>
+        </div>
+        <p className="register-hint register-center">¿No lo ves? Revisá la carpeta de spam o correo no deseado.</p>
+        <button type="button" className="login-btn" onClick={() => navigate('/login')}>
+          Ir a iniciar sesión
+        </button>
+        <button
+          type="button"
+          className="link-btn"
+          onClick={wizard.resend}
+          disabled={wizard.resendStatus === 'sending'}
+        >
+          {wizard.resendStatus === 'sending' ? 'Reenviando...' : 'Reenviar correo'}
+        </button>
+        <div aria-live="polite">
+          {wizard.resendStatus === 'sent' && (
+            <div className="status-message status-success">Si la cuenta existe, te reenviamos el correo.</div>
+          )}
+          {wizard.resendStatus === 'error' && (
+            <div className="status-message status-error">No se pudo reenviar el correo. Intentá de nuevo en un rato.</div>
+          )}
+        </div>
+      </AuthLayout>
     );
   }
 
@@ -367,91 +367,89 @@ export default function Register({ hasSession }: RegisterProps) {
   };
 
   return (
-    <div className="auth-page-wrapper register-page">
-      <div className="login-container register-card">
-        {header}
+    <AuthLayout {...layout}>
+      {header}
 
-        <ol className="register-stepper" aria-label="Progreso del registro">
-          {REGISTER_STEPS.map((name, i) => (
-            <li
-              key={name}
-              className={`register-step${i === step ? ' is-current' : ''}${i < step ? ' is-done' : ''}`}
-              aria-current={i === step ? 'step' : undefined}
-            >
-              <span className="register-step-dot" aria-hidden="true">
-                {i < step ? '✓' : i + 1}
-              </span>
-              <span className="register-step-name">{name}</span>
-              <span className="sr-only-register">{` (paso ${i + 1} de ${REGISTER_STEPS.length})`}</span>
-            </li>
-          ))}
-        </ol>
+      <ol className="register-stepper" aria-label="Progreso del registro">
+        {REGISTER_STEPS.map((name, i) => (
+          <li
+            key={name}
+            className={`register-step${i === step ? ' is-current' : ''}${i < step ? ' is-done' : ''}`}
+            aria-current={i === step ? 'step' : undefined}
+          >
+            <span className="register-step-dot" aria-hidden="true">
+              {i < step ? '✓' : i + 1}
+            </span>
+            <span className="register-step-name">{name}</span>
+            <span className="sr-only-register">{` (paso ${i + 1} de ${REGISTER_STEPS.length})`}</span>
+          </li>
+        ))}
+      </ol>
 
-        <form key={step} onSubmit={handleSubmit} noValidate aria-labelledby="register-step-title">
-          <h2 id="register-step-title" className="register-step-title" ref={headingRef} tabIndex={-1}>
-            {title}
-          </h2>
+      <form key={step} onSubmit={handleSubmit} noValidate aria-labelledby="register-step-title">
+        <h2 id="register-step-title" className="register-step-title" ref={headingRef} tabIndex={-1}>
+          {title}
+        </h2>
 
-          {wizard.catalogsError && (
-            <div className="status-message status-error" role="alert">
-              {wizard.catalogsError}{' '}
-              <button type="button" className="register-inline-btn" onClick={wizard.retryCatalogs}>
-                Reintentar
-              </button>
-            </div>
-          )}
-          {step === 2 && wizard.geoError && (
-            <div className="status-message status-error" role="alert">
-              {wizard.geoError}{' '}
-              <button type="button" className="register-inline-btn" onClick={wizard.retryGeo}>
-                Reintentar
-              </button>
-            </div>
-          )}
-
-          {fieldsForStep()}
-
-          {wizard.isLastStep && (
-            <div className="register-turnstile">
-              <Turnstile ref={turnstileRef} onToken={setToken} />
-            </div>
-          )}
-
-          {wizard.submitError && (
-            <div className="status-message status-error" role="alert">
-              {wizard.submitError}
-            </div>
-          )}
-
-          <div className="register-actions">
-            {step > 0 && (
-              <button type="button" className="btn-ghost" onClick={handleBack} disabled={wizard.submitting}>
-                Atrás
-              </button>
-            )}
-            <button
-              type="submit"
-              className="login-btn register-primary"
-              disabled={wizard.submitting || (wizard.isLastStep && !token)}
-            >
-              {wizard.submitting ? (
-                <>
-                  <div className="loader" />
-                  <span>Creando cuenta...</span>
-                </>
-              ) : wizard.isLastStep ? (
-                'Crear cuenta'
-              ) : (
-                'Siguiente'
-              )}
+        {wizard.catalogsError && (
+          <div className="status-message status-error" role="alert">
+            {wizard.catalogsError}{' '}
+            <button type="button" className="register-inline-btn" onClick={wizard.retryCatalogs}>
+              Reintentar
             </button>
           </div>
-        </form>
+        )}
+        {step === 2 && wizard.geoError && (
+          <div className="status-message status-error" role="alert">
+            {wizard.geoError}{' '}
+            <button type="button" className="register-inline-btn" onClick={wizard.retryGeo}>
+              Reintentar
+            </button>
+          </div>
+        )}
 
-        <p className="register-footer">
-          ¿Ya tenés cuenta? <Link to="/login">Iniciá sesión</Link>
-        </p>
-      </div>
-    </div>
+        {fieldsForStep()}
+
+        {wizard.isLastStep && (
+          <div className="register-turnstile">
+            <Turnstile ref={turnstileRef} theme={theme} onToken={setToken} />
+          </div>
+        )}
+
+        {wizard.submitError && (
+          <div className="status-message status-error" role="alert">
+            {wizard.submitError}
+          </div>
+        )}
+
+        <div className="register-actions">
+          {step > 0 && (
+            <button type="button" className="btn-ghost" onClick={handleBack} disabled={wizard.submitting}>
+              Atrás
+            </button>
+          )}
+          <button
+            type="submit"
+            className="login-btn register-primary"
+            disabled={wizard.submitting || (wizard.isLastStep && !token)}
+          >
+            {wizard.submitting ? (
+              <>
+                <div className="loader" />
+                <span>Creando cuenta...</span>
+              </>
+            ) : wizard.isLastStep ? (
+              'Crear cuenta'
+            ) : (
+              'Siguiente'
+            )}
+          </button>
+        </div>
+      </form>
+
+      <p className="register-footer">
+        ¿Ya tenés cuenta? <Link to="/login">Iniciá sesión</Link>
+      </p>
+    </AuthLayout>
   );
 }

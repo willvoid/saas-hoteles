@@ -26,6 +26,13 @@ Replace the generic AI look of the system landing (`/`) and the panel.
 - [x] T5 Dark mode for the landing, asked by the user: button in the bar, follows the device until the visitor chooses. Route: inline.
 - [x] T6 Electronic invoicing removed from the landing: it is out of the MVP (user decision). Plan texts still come with it from the
   `planes` table, so `mvpModules` filters them; no migration. RED then GREEN in `src/utils/plans.test.ts`. Route: inline.
+- [x] T7 Light and dark themes for sign-in, sign-up and password recovery, asked by the user. `AuthLayout` points the app tokens at the
+  landing ones; hook renamed to `usePublicTheme`. Panel untouched. Route: inline.
+
+## Evidence (T7)
+- No RED: visual change; the theme rule already has tests. `npx vitest run`: 771 passed. `vite build`, `tsc` and `eslint` on touched files: ok.
+- Browser: sign-in, sign-up first step (with errors) and recovery, at 1366 and 320px. Lowest contrast in light: 6.57:1.
+- Not checked: Turnstile widget (last sign-up step), success messages, `/reset-password` from a real email link.
 
 ## Evidence (T5)
 - RED then GREEN: `resolveTheme` in `src/utils/theme.test.ts`. `npx vitest run`: 770 passed. `vite build`, `tsc` and `eslint` on touched files: ok.

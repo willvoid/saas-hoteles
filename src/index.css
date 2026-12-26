@@ -42,7 +42,7 @@
   --white: #ffffff;
   --black: #000000;
 
-  /* Public landing (/): light theme. The dark one overrides these below. */
+  /* Public pages (landing, sign-in, sign-up): light theme. The dark one overrides these below. */
   --landing-ground: #ffffff;
   --landing-band: #f3f6fa;
   --landing-surface: #ffffff;
@@ -76,7 +76,7 @@
   --black-rgb: 0 0 0; /* --black */
 }
 
-[data-landing-theme='dark'] {
+[data-public-theme='dark'] {
   --landing-ground: #0f172a;
   --landing-band: #141f36;
   --landing-surface: #1b2842;
@@ -133,6 +133,24 @@ body {
      vista — .dashboard-content en el admin, .landing-page en el landing —
      igual que `html` arriba. */
   overflow: hidden;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  border: 1px solid var(--landing-line);
+  border-radius: 8px;
+  color: var(--landing-ink);
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  border-color: var(--landing-ink);
 }
 
 .auth-page-wrapper {

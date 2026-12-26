@@ -1,5 +1,5 @@
 import '@fontsource-variable/figtree';
-import { useLandingTheme } from '../hooks/useLandingTheme';
+import { usePublicTheme } from '../hooks/usePublicTheme';
 import { usePublicPlans } from '../hooks/usePublicPlans';
 import LandingNav from '../components/landing/LandingNav';
 import Hero from '../components/landing/Hero';
@@ -18,10 +18,10 @@ interface HomeProps {
 // per-hotel booking page at /h/:slug).
 export default function Home({ isSignedIn }: HomeProps) {
   const { plans, loading, error, retry } = usePublicPlans();
-  const { theme, toggleTheme } = useLandingTheme();
+  const { theme, toggleTheme } = usePublicTheme();
 
   return (
-    <div className="home-page" data-landing-theme={theme}>
+    <div className="home-page" data-public-theme={theme}>
       <LandingNav isSignedIn={isSignedIn} theme={theme} onToggleTheme={toggleTheme} />
       <main className="home-main">
         <Hero />

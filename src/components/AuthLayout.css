@@ -1,0 +1,57 @@
+/* Points the app tokens at the landing ones, so the shared auth classes in
+   index.css follow the light and dark themes without touching the panel. */
+.auth-public {
+  --text-primary: var(--landing-ink);
+  --text-secondary: var(--landing-muted);
+  --text-muted: var(--landing-muted);
+  --glass-bg: var(--landing-surface);
+  --glass-border: var(--landing-line);
+  --primary-color: var(--landing-action);
+  --primary-hover: var(--landing-action-hover);
+  --primary-light: var(--landing-accent);
+  --error-color: var(--landing-error);
+  --error-lighter: var(--landing-error);
+  --success-light: var(--landing-success);
+  --success-lighter: var(--landing-success);
+  background: var(--landing-band);
+  color: var(--landing-ink);
+  font-family: 'Figtree Variable', system-ui, sans-serif;
+}
+
+.auth-public input,
+.auth-public select,
+.auth-public button {
+  font-family: inherit;
+}
+
+.auth-public .login-container {
+  position: relative;
+  box-shadow: none;
+}
+
+.auth-public .theme-toggle {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+
+.auth-public .input-group label {
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.auth-public .input-field,
+.auth-public .input-field:focus {
+  background: var(--landing-ground);
+}
+
+.auth-public .input-field::placeholder {
+  color: var(--landing-muted);
+  opacity: 1;
+}
+
+.auth-public .link-btn,
+.auth-public .register-footer a {
+  color: var(--landing-accent);
+}
