@@ -21,7 +21,7 @@ Out: maintenance blocks (`bloqueos_habitacion`), invoices, legal pages, any remo
 
 ## Tasks
 - [x] T1. Show the current hotel name in the footer and report PDFs. Route: delegated (6+ files). Commit `6e0c5ae` (not checked in a browser).
-- [ ] T2. Reject overlapping reservations in the database and explain it in the UI. Route: delegated (migration, SQL test, UI).
+- [x] T2. Reject overlapping reservations in the database and explain it in the UI. Route: delegated (migration, SQL test, UI). Commit `f585722` (verified on a local database and by tests; UI not checked in a browser; migration not applied remotely).
 
 ## Acceptance
 - No "San Mart" literal is rendered for a tenant; input placeholder examples may stay.
@@ -47,7 +47,7 @@ T1 (commit `6e0c5ae`):
 - RED then GREEN: `reporteNombreHotelPdf.test.ts` (12), `Footer.test.tsx` (2), `Finanzas.test.tsx` (5).
 - `vite.config.ts` now includes `src/**/*.test.tsx`, so the component tests run under `npm test`.
 
-T2 (implemented and verified locally, uncommitted):
+T2 (commit `f585722`, verified locally):
 - Migration 0034, `saas-db/tests/reservas_solape.sql`, error mapping in `reservationService`, and the room modal now shows the save error.
 - Local PostgreSQL 17 with a Supabase stub: suite RED without 0034, 53/53 with it; 7 two-session concurrency checks pass and fail when the locks are removed.
 - Save flows are single-statement or header first, so a rejection leaves no partial reservation data.
@@ -58,5 +58,8 @@ Checks on the working tree: `npm test` 798 pass, `npm run build` OK, no new lint
 
 Observed, out of scope: the staff room picker and the new guard ignore `bloqueos_habitacion`.
 
+## Delivery result
+Both pre-commit reviews passed. The two work units exceed the 400-line forecast, mostly the migration and SQL suite: choose the pull request strategy before opening one.
+
 ## Next step
-Commit T2.
+Check both flows in a browser, apply migration 0034 to the remote database (user's decision), and push when the user decides.
