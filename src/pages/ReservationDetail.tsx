@@ -345,6 +345,7 @@ export default function ReservationDetail({ reservationId, onBack, currentUser, 
   const roomNumberFor = (id: number) => habitaciones.find(h => h.id === id)?.numero_habitacion ?? id;
 
   const handleOpenAddDetalle = () => {
+    clearMessages();
     setEditingDetalleId(null);
     setDetalleForm(EMPTY_DETALLE_FORM);
     setFormErrors({});
@@ -355,6 +356,7 @@ export default function ReservationDetail({ reservationId, onBack, currentUser, 
   };
 
   const handleOpenEditDetalle = (d: DetalleReserva) => {
+    clearMessages();
     setEditingDetalleId(d.id_detalle);
     setDetalleForm({
       fk_habitacion: d.fk_habitacion?.toString() || '',
@@ -1084,10 +1086,14 @@ export default function ReservationDetail({ reservationId, onBack, currentUser, 
             title={editingDetalleId ? 'Cambiar Habitación' : 'Agregar Habitación'}
             maxWidth={760}
             footer={
-              <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
-                <button className="btn-ghost" onClick={closeDetalleModal}>Cancelar</button>
-                <button className="btn-primary-sm" onClick={handleSaveDetalle} disabled={savingDetalle}>{savingDetalle ? 'Guardando...' : 'Guardar'}</button>
-              </div>
+              <>
+                {/* The page message is hidden behind the modal: a rejected save is shown here. */}
+                {error && <div className="status-message status-error" role="alert" style={{ marginBottom: '12px' }}>{error}</div>}
+                <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+                  <button className="btn-ghost" onClick={closeDetalleModal}>Cancelar</button>
+                  <button className="btn-primary-sm" onClick={handleSaveDetalle} disabled={savingDetalle}>{savingDetalle ? 'Guardando...' : 'Guardar'}</button>
+                </div>
+              </>
             }
           >
             <div className="room-picker-modal">

@@ -94,9 +94,11 @@ $$;
 
 -- Reserva de A con una habitacion a p_precio la noche (subtotal = precio x
 -- noches, minimo 1). Se crea como superusuario: el estado inicial es el pedido.
+-- Cada reserva usa una habitacion propia (mismo tipo y piso que la base): dos
+-- reservas no pueden compartirla en las mismas noches (0034).
 create function t.reserva(p_estado text, p_entrada date, p_salida date, p_precio numeric, p_con_hab boolean default true)
 returns bigint language plpgsql as $$
-declare v_id bigint;
+declare v_id bigint; v_hab bigint;
 begin
   insert into public.reservas
     (tenant_id, fecha_entrada, fecha_salida, estado, fk_cliente, fk_usuario, origen)
@@ -105,10 +107,18 @@ begin
   returning id_reserva into v_id;
 
   if p_con_hab then
+    insert into public.habitaciones (tenant_id, numero_habitacion, fk_tipo_habitacion, fk_piso)
+    select h.tenant_id,
+           (select max(x.numero_habitacion) + 1 from public.habitaciones x where x.tenant_id = h.tenant_id),
+           h.fk_tipo_habitacion, h.fk_piso
+    from public.habitaciones h
+    where h.id = t.g('a_hab')::bigint
+    returning id into v_hab;
+
     insert into public.detalle_reservas
       (tenant_id, fk_reserva, fk_habitacion, fk_tarifa, precio_unitario, subtotal)
     values
-      (t.g('ta')::bigint, v_id, t.g('a_hab')::bigint, t.g('a_tarifa')::bigint, p_precio,
+      (t.g('ta')::bigint, v_id, v_hab, t.g('a_tarifa')::bigint, p_precio,
        p_precio * greatest(p_salida - p_entrada, 1));
   end if;
   return v_id;

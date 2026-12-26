@@ -42,6 +42,7 @@ supabase/migrations/
   0031_planes_precios_landing  precios Basico/Pro, nombre con tilde y textos de modulos (SIFEN) de la nueva landing
   0032_anticipos             anticipos de reserva, cuenta ANTICIPOS_CLIENTES y RPC registrar_anticipo / anular_anticipo
   0033_anticipos_factura     aplicacion en la factura, devolver_anticipo, cancelar_reserva_con_anticipos y guarda de cancelacion
+  0034_reservas_sin_solape   guarda contra la doble reserva de una habitacion
 supabase/seed.sql            catalogos minimos (solo desarrollo / respaldo)
 tests/aislamiento.sql        suite de aislamiento entre dos tenants (incluye finanzas)
 tests/planes.sql             suite de planes y suscripciones
@@ -52,6 +53,7 @@ tests/fecha_paraguay.sql     suite de hoy_py() y de las fechas de suscripcion y 
 tests/cargos_extra.sql       suite de horarios, recargos de check-in/out y RPC atomicas
 tests/finanzas_plataforma.sql  suite de finanzas de plataforma (categorias, movimientos, resumen, MRR)
 tests/anticipos.sql           suite de anticipos (roles, turno, asientos, factura, devolucion, cancelacion, periodo cerrado)
+tests/reservas_solape.sql     suite de la guarda de doble reserva (altas, cambios, datos previos, RLS)
 ```
 
 ## Puesta en marcha
@@ -433,6 +435,37 @@ los triggers de `facturas`. Todos los planes.
 
 **Publicacion:** `0032_anticipos` y `0033_anticipos_factura` se aplican y publican juntas,
 en el mismo momento que el frontend. Ninguna de las tres partes sale sola.
+
+### Sin doble reserva
+
+Migracion 0034. Dos reservas no pueden ocupar la misma habitacion en noches
+solapadas, con la misma regla que la reserva web: `[fecha_entrada, fecha_salida)`,
+detalle `Activo` y reserva `Pendiente`, `Confirmada` o `Check-in`. El rechazo es
+`23P01` ("La habitacion ya esta reservada en esas fechas.") y el frontend lo
+traduce en `src/utils/reservaSolape.ts`. Los bloqueos de mantenimiento no entran.
+
+Solo se valida lo que agrega ocupacion (habitacion nueva, noches nuevas o un
+estado que empieza a ocupar). Los solapes anteriores a la migracion no la hacen
+fallar ni frenan check-in, check-out o ediciones que no suman noches; para
+revisarlos a mano:
+
+```sql
+select d1.tenant_id, d1.fk_habitacion, r1.codigo_reserva, r2.codigo_reserva
+from public.detalle_reservas d1
+join public.reservas r1 on r1.tenant_id = d1.tenant_id and r1.id_reserva = d1.fk_reserva
+join public.detalle_reservas d2
+  on d2.tenant_id = d1.tenant_id and d2.fk_habitacion = d1.fk_habitacion and d2.id_detalle > d1.id_detalle
+join public.reservas r2 on r2.tenant_id = d2.tenant_id and r2.id_reserva = d2.fk_reserva
+where r1.id_reserva <> r2.id_reserva
+  and lower(trim(d1.estado)) = 'activo' and lower(trim(d2.estado)) = 'activo'
+  and lower(trim(r1.estado)) in ('pendiente', 'confirmada', 'check-in')
+  and lower(trim(r2.estado)) in ('pendiente', 'confirmada', 'check-in')
+  and r1.fecha_entrada < r2.fecha_salida and r2.fecha_entrada < r1.fecha_salida;
+```
+
+La concurrencia se resuelve con un advisory lock por habitacion; ademas la guarda
+toma en modo compartido el lock por hotel de `fn_registrar_reserva_landing`, para
+no cruzarse con una reserva web en curso.
 
 ### Cierre mensual
 

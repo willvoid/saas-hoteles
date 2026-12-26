@@ -4,6 +4,7 @@ import type {
   HistorialEstancia, Habitacion, Tarifa, ReservaEstado
 } from '../types/reservation';
 import { canTransition } from '../utils/reservaEstado';
+import { traducirErrorReserva } from '../utils/reservaSolape';
 
 // ════════════════════════════════════════════════════════════════════════════
 // RESERVAS (cabecera)
@@ -71,7 +72,7 @@ export const ReservationService = {
       .eq('id_reserva', id)
       .select()
       .single();
-    if (error) throw error;
+    if (error) throw traducirErrorReserva(error);
     return data;
   },
 
@@ -90,7 +91,7 @@ export const ReservationService = {
       .eq('id_reserva', id)
       .select()
       .single();
-    if (error) throw error;
+    if (error) throw traducirErrorReserva(error);
     return data;
   },
 
@@ -139,7 +140,7 @@ export const ReservationService = {
       .insert([payload])
       .select()
       .single();
-    if (error) throw error;
+    if (error) throw traducirErrorReserva(error);
     return data;
   },
 
@@ -150,7 +151,7 @@ export const ReservationService = {
       .eq('id_detalle', id)
       .select()
       .single();
-    if (error) throw error;
+    if (error) throw traducirErrorReserva(error);
     return data;
   },
 
