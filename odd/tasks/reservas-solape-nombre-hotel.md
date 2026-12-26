@@ -59,7 +59,7 @@ Checks on the working tree: `npm test` 798 pass, `npm run build` OK, no new lint
 Observed, out of scope: the staff room picker and the new guard ignore `bloqueos_habitacion`.
 
 ## Delivery result
-Both pre-commit reviews passed. The two work units exceed the 400-line forecast, mostly the migration and SQL suite: choose the pull request strategy before opening one.
+Both pre-commit reviews passed. Native review of `6c86cfd..9e3aa07`: assessed medium risk, declined by the user for this candidate. The two work units exceed the 400-line forecast, mostly the migration and SQL suite: choose the pull request strategy before opening one.
 
 ## Next step
 Check both flows in a browser, apply migration 0034 to the remote database (user's decision), and push when the user decides.
