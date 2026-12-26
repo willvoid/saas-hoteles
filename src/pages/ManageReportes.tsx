@@ -21,7 +21,12 @@ const panelStyle: CSSProperties = {
 
 type ReporteId = 'ingresos' | 'turnos';
 
-export default function ManageReportes() {
+interface ManageReportesProps {
+  /** Current hotel, printed as the heading of the PDFs. */
+  hotelName?: string | null;
+}
+
+export default function ManageReportes({ hotelName }: ManageReportesProps) {
   const today = useMemo(() => todayIso(), []);
 
   const [reporte, setReporte] = useState<ReporteId>('ingresos');
@@ -48,11 +53,11 @@ export default function ManageReportes() {
     const presetLabel = RANGE_PRESETS.find((p) => p.id === preset)?.label ?? preset;
     if (reporte === 'ingresos') {
       if (!data) return;
-      const doc = buildReporteIngresosPdf({ desde, hasta, presetLabel, data });
+      const doc = buildReporteIngresosPdf({ desde, hasta, presetLabel, data, hotelName });
       doc.save(reporteIngresosPdfFilename(desde, hasta));
     } else {
       if (!turnos) return;
-      const doc = buildReporteTurnosPdf({ desde, hasta, presetLabel, data: turnos });
+      const doc = buildReporteTurnosPdf({ desde, hasta, presetLabel, data: turnos, hotelName });
       doc.save(reporteTurnosPdfFilename(desde, hasta));
     }
   };

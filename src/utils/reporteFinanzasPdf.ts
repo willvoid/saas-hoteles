@@ -1,11 +1,14 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import type { TablaReporte } from './reporteFinanzas';
+import { dibujarNombreHotel } from './reporteEncabezadoPdf';
 
 export interface ReporteFinanzasPdfParams {
   tabla: TablaReporte;
   /** Period or cutoff line, e.g. "2026-03-01 a 2026-03-31". */
   periodo: string;
+  /** Current hotel; the heading is omitted when unknown. */
+  hotelName?: string | null;
 }
 
 /**
@@ -13,11 +16,10 @@ export interface ReporteFinanzasPdfParams {
  * document instead of saving it so the build stays testable without a browser
  * download (same approach as reporteIngresosPdf).
  */
-export function buildReporteFinanzasPdf({ tabla, periodo }: ReporteFinanzasPdfParams): jsPDF {
+export function buildReporteFinanzasPdf({ tabla, periodo, hotelName }: ReporteFinanzasPdfParams): jsPDF {
   const doc = new jsPDF({ orientation: tabla.orientacion === 'l' ? 'landscape' : 'portrait' });
 
-  doc.setFontSize(18);
-  doc.text('Hotel San Martín', 14, 18);
+  dibujarNombreHotel(doc, hotelName);
 
   doc.setFontSize(13);
   doc.text(tabla.titulo, 14, 27);
@@ -46,12 +48,6 @@ export function buildReporteFinanzasPdf({ tabla, periodo }: ReporteFinanzasPdfPa
   });
 
   return doc;
-}
-
-/** Builds the report PDF and triggers the browser download (not unit tested:
- *  `save` needs a DOM; the build and the file name are). */
-export function descargarReporteFinanzasPdf(params: ReporteFinanzasPdfParams, sufijo: string): void {
-  buildReporteFinanzasPdf(params).save(reporteFinanzasPdfFilename(params.tabla.titulo, sufijo));
 }
 
 /** Suggested file name: ingresos-vs-egresos_2026-03-01_2026-03-31.pdf */

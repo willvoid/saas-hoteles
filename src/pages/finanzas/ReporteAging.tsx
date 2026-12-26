@@ -9,7 +9,7 @@ import { agruparPorBucket } from '../../utils/aging';
 import { formatGs } from '../../utils/currency';
 import { fechaNegocioHoy } from '../../utils/periodoContable';
 import { tablaAging, vencidoTotal } from '../../utils/reporteFinanzas';
-import { descargarReporteFinanzasPdf } from '../../utils/reporteFinanzasPdf';
+import { buildReporteFinanzasPdf, reporteFinanzasPdfFilename } from '../../utils/reporteFinanzasPdf';
 import type { FilaCxc, FilaCxp } from '../../types/finanzas';
 
 type Filas = FilaCxc[] | FilaCxp[];
@@ -19,11 +19,13 @@ const cargarCxp = (corte: string): Promise<Filas> => reporteFinanzasService.getC
 
 interface ReporteAgingProps {
   tipo: 'cxc' | 'cxp';
+  /** Current hotel, printed as the heading of the PDF. */
+  hotelName: string | undefined;
 }
 
 // Receivable or payable aging at a cutoff date (default today). The balance is
 // the current one; the cutoff only moves the aging buckets.
-export default function ReporteAging({ tipo }: ReporteAgingProps) {
+export default function ReporteAging({ tipo, hotelName }: ReporteAgingProps) {
   const [corte, setCorte] = useState(() => fechaNegocioHoy());
   const { data, loading, error } = useReporteFinanzas<string, Filas>(
     tipo === 'cxc' ? cargarCxc : cargarCxp,
@@ -47,7 +49,11 @@ export default function ReporteAging({ tipo }: ReporteAgingProps) {
         </Campo>
         <BotonPdf
           disabled={!tabla}
-          onClick={() => tabla && descargarReporteFinanzasPdf({ tabla, periodo: `Corte al ${corte}` }, corte)}
+          onClick={() => {
+            if (!tabla) return;
+            const doc = buildReporteFinanzasPdf({ tabla, periodo: `Corte al ${corte}`, hotelName });
+            doc.save(reporteFinanzasPdfFilename(tabla.titulo, corte));
+          }}
         />
       </div>
       {error && <div className="fin-error-box" role="alert">{error}</div>}

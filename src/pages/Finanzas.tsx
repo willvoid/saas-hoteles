@@ -34,12 +34,14 @@ const SUB_TABS: { key: FinanzasTabId; label: string }[] = [
 interface FinanzasProps {
   /** Role of the signed-in user; only the admin can close or reopen months. */
   role: Role;
+  /** Current hotel, printed on the report PDFs. */
+  hotelName: string | undefined;
 }
 
 // Shell for the finance module: one panel per sub-tab. Each panel mounts only while its tab is active, so it reloads fresh data.
 // The classes below are the same ones StatusTabs uses, minus its mandatory
 // "(count)" suffix, which makes no sense for static sections.
-export default function Finanzas({ role }: FinanzasProps) {
+export default function Finanzas({ role, hotelName }: FinanzasProps) {
   const [tab, setTab] = useState<FinanzasTabId>('resumen');
 
   return (
@@ -66,7 +68,7 @@ export default function Finanzas({ role }: FinanzasProps) {
         {tab === 'proveedores' && <ProveedoresPanel />}
         {tab === 'fondos' && <FondosPanel />}
         {tab === 'resumen' && <ResumenPanel />}
-        {tab === 'reportes' && <ReportesPanel />}
+        {tab === 'reportes' && <ReportesPanel hotelName={hotelName} />}
       </div>
     </ModuleLayout>
   );

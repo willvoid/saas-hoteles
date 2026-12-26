@@ -8,14 +8,19 @@ import { reporteFinanzasService } from '../../services/reporteFinanzasService';
 import { formatGs } from '../../utils/currency';
 import { fechaNegocioHoy, periodoDe } from '../../utils/periodoContable';
 import { tablaLibroIva, totalesLibroIva } from '../../utils/reporteFinanzas';
-import { descargarReporteFinanzasPdf } from '../../utils/reporteFinanzasPdf';
+import { buildReporteFinanzasPdf, reporteFinanzasPdfFilename } from '../../utils/reporteFinanzasPdf';
 
 const ANIOS_ATRAS = 5;
 
 const cargar = (anio: number) => reporteFinanzasService.getLibroIva(anio);
 
+interface ReporteLibroIvaProps {
+  /** Current hotel, printed as the heading of the PDF. */
+  hotelName: string | undefined;
+}
+
 // Simple VAT book: 12 months of output VAT, input VAT and VAT to pay.
-export default function ReporteLibroIva() {
+export default function ReporteLibroIva({ hotelName }: ReporteLibroIvaProps) {
   const actual = periodoDe(fechaNegocioHoy()).anio;
   const [anio, setAnio] = useState(actual);
   const { data, loading, error } = useReporteFinanzas(cargar, anio);
@@ -40,7 +45,11 @@ export default function ReporteLibroIva() {
         </Campo>
         <BotonPdf
           disabled={!tabla}
-          onClick={() => tabla && descargarReporteFinanzasPdf({ tabla, periodo: `Año ${anio}` }, String(anio))}
+          onClick={() => {
+            if (!tabla) return;
+            const doc = buildReporteFinanzasPdf({ tabla, periodo: `Año ${anio}`, hotelName });
+            doc.save(reporteFinanzasPdfFilename(tabla.titulo, String(anio)));
+          }}
         />
       </div>
       {error && <div className="fin-error-box" role="alert">{error}</div>}

@@ -847,13 +847,13 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onLogout, onSwitchHotel }) 
 
         {activeTab === 'reportes' && canAccessTab(role, 'reportes') && (
           <div className="module-container">
-            <ManageReportes />
+            <ManageReportes hotelName={user.tenant?.nombre} />
           </div>
         )}
 
         {activeTab === 'finanzas' && showFinanzas && (
           <div className="module-container">
-            <Finanzas role={role} />
+            <Finanzas role={role} hotelName={user.tenant?.nombre} />
           </div>
         )}
 
@@ -983,7 +983,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onLogout, onSwitchHotel }) 
           </div>
         )}
 
-        <Footer />
+        <Footer hotelName={user.tenant?.nombre} />
       </div>
 
       <Modal

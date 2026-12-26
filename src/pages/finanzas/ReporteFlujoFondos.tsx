@@ -8,7 +8,7 @@ import { reporteFinanzasService } from '../../services/reporteFinanzasService';
 import { inicioDeAnio, rangoMesActual } from '../../utils/finanzasForm';
 import { fechaNegocioHoy } from '../../utils/periodoContable';
 import { tablaFlujoFondos, tablaMovimientosFondo } from '../../utils/reporteFinanzas';
-import { descargarReporteFinanzasPdf } from '../../utils/reporteFinanzasPdf';
+import { buildReporteFinanzasPdf, reporteFinanzasPdfFilename } from '../../utils/reporteFinanzasPdf';
 
 interface Rango {
   desde: string;
@@ -23,9 +23,14 @@ const cargarFlujo = ({ desde, hasta }: Rango) => reporteFinanzasService.getFlujo
 const cargarMovimientos = ({ fondo, desde, hasta }: ParamsMovimientos) =>
   reporteFinanzasService.getMovimientosFondo(fondo, desde, hasta);
 
+interface ReporteFlujoFondosProps {
+  /** Current hotel, printed as the heading of the PDF. */
+  hotelName: string | undefined;
+}
+
 // Fund flow for a period (opening, in, out, closing balance per fund) with a
 // drill-down to the movements of one fund and its running balance.
-export default function ReporteFlujoFondos() {
+export default function ReporteFlujoFondos({ hotelName }: ReporteFlujoFondosProps) {
   const [rango, setRango] = useState<Rango>(() => {
     const hoy = fechaNegocioHoy();
     return { desde: inicioDeAnio(hoy), hasta: rangoMesActual(hoy).hasta };
@@ -44,6 +49,10 @@ export default function ReporteFlujoFondos() {
   const tablaMov = movimientos.data ? tablaMovimientosFondo(fondoNombre, movimientos.data) : null;
   const sufijo = `${rango.desde}_${rango.hasta}`;
   const periodo = `Período: ${rango.desde} a ${rango.hasta}`;
+  const descargarPdf = (tablaPdf: NonNullable<typeof tabla>) => {
+    const doc = buildReporteFinanzasPdf({ tabla: tablaPdf, periodo, hotelName });
+    doc.save(reporteFinanzasPdfFilename(tablaPdf.titulo, sufijo));
+  };
 
   return (
     <div>
@@ -51,7 +60,7 @@ export default function ReporteFlujoFondos() {
         <RangoFechas desde={rango.desde} hasta={rango.hasta} onChange={setRango} />
         <BotonPdf
           disabled={!tabla}
-          onClick={() => tabla && descargarReporteFinanzasPdf({ tabla, periodo }, sufijo)}
+          onClick={() => tabla && descargarPdf(tabla)}
         />
       </div>
       {flujo.error && <div className="fin-error-box" role="alert">{flujo.error}</div>}
@@ -79,7 +88,7 @@ export default function ReporteFlujoFondos() {
         {tablaMov && (
           <BotonPdf
             etiqueta="PDF de movimientos"
-            onClick={() => descargarReporteFinanzasPdf({ tabla: tablaMov, periodo }, sufijo)}
+            onClick={() => descargarPdf(tablaMov)}
           />
         )}
       </div>

@@ -9,7 +9,7 @@ import { formatGs } from '../../utils/currency';
 import { rangoMesActual } from '../../utils/finanzasForm';
 import { fechaNegocioHoy } from '../../utils/periodoContable';
 import { tablaResultado, totalesResultado } from '../../utils/reporteFinanzas';
-import { descargarReporteFinanzasPdf } from '../../utils/reporteFinanzasPdf';
+import { buildReporteFinanzasPdf, reporteFinanzasPdfFilename } from '../../utils/reporteFinanzasPdf';
 
 interface Rango {
   desde: string;
@@ -18,8 +18,13 @@ interface Rango {
 
 const cargar = ({ desde, hasta }: Rango) => reporteFinanzasService.getResultado(desde, hasta);
 
+interface ReporteResultadoProps {
+  /** Current hotel, printed as the heading of the PDF. */
+  hotelName: string | undefined;
+}
+
 // Income vs expenses by month and category; defaults to the current month.
-export default function ReporteResultado() {
+export default function ReporteResultado({ hotelName }: ReporteResultadoProps) {
   const [rango, setRango] = useState<Rango>(() => rangoMesActual(fechaNegocioHoy()));
   const valido = !!rango.desde && !!rango.hasta && rango.desde <= rango.hasta;
   const { data, loading, error } = useReporteFinanzas(cargar, valido ? rango : null);
@@ -33,13 +38,12 @@ export default function ReporteResultado() {
         <RangoFechas desde={rango.desde} hasta={rango.hasta} onChange={setRango} />
         <BotonPdf
           disabled={!tabla}
-          onClick={() =>
-            tabla &&
-            descargarReporteFinanzasPdf(
-              { tabla, periodo: `Período: ${rango.desde} a ${rango.hasta}` },
-              `${rango.desde}_${rango.hasta}`,
-            )
-          }
+          onClick={() => {
+            if (!tabla) return;
+            const periodo = `Período: ${rango.desde} a ${rango.hasta}`;
+            const doc = buildReporteFinanzasPdf({ tabla, periodo, hotelName });
+            doc.save(reporteFinanzasPdfFilename(tabla.titulo, `${rango.desde}_${rango.hasta}`));
+          }}
         />
       </div>
       {error && <div className="fin-error-box" role="alert">{error}</div>}

@@ -2,12 +2,15 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import type { TurnoReporte } from '../services/reporteService';
 import { formatGs } from './currency';
+import { dibujarNombreHotel } from './reporteEncabezadoPdf';
 
 export interface ReporteTurnosPdfParams {
   desde: string;
   hasta: string;
   presetLabel: string;
   data: TurnoReporte[];
+  /** Current hotel; the heading is omitted when unknown. */
+  hotelName?: string | null;
 }
 
 /**
@@ -15,11 +18,10 @@ export interface ReporteTurnosPdfParams {
  * llamar a `.save()` acá adentro) para que la construcción sea testeable sin
  * disparar una descarga real en el navegador.
  */
-export function buildReporteTurnosPdf({ desde, hasta, presetLabel, data }: ReporteTurnosPdfParams): jsPDF {
+export function buildReporteTurnosPdf({ desde, hasta, presetLabel, data, hotelName }: ReporteTurnosPdfParams): jsPDF {
   const doc = new jsPDF();
 
-  doc.setFontSize(18);
-  doc.text('Hotel San Martín', 14, 18);
+  dibujarNombreHotel(doc, hotelName);
 
   doc.setFontSize(13);
   doc.text('Reporte de Turnos de Caja', 14, 27);

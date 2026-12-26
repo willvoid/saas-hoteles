@@ -14,9 +14,14 @@ const REPORTES: { key: ReporteId; label: string }[] = [
   { key: 'iva', label: 'Libro IVA' },
 ];
 
+interface ReportesPanelProps {
+  /** Current hotel, printed on the report PDFs. */
+  hotelName: string | undefined;
+}
+
 // Report picker. Each report owns its inputs and loads its own data, and
 // mounts only while selected, so switching reports always reloads fresh data.
-export default function ReportesPanel() {
+export default function ReportesPanel({ hotelName }: ReportesPanelProps) {
   const [reporte, setReporte] = useState<ReporteId>('resultado');
 
   return (
@@ -35,11 +40,11 @@ export default function ReportesPanel() {
           </button>
         ))}
       </div>
-      {reporte === 'resultado' && <ReporteResultado />}
-      {reporte === 'cxc' && <ReporteAging key="cxc" tipo="cxc" />}
-      {reporte === 'cxp' && <ReporteAging key="cxp" tipo="cxp" />}
-      {reporte === 'flujo' && <ReporteFlujoFondos />}
-      {reporte === 'iva' && <ReporteLibroIva />}
+      {reporte === 'resultado' && <ReporteResultado hotelName={hotelName} />}
+      {reporte === 'cxc' && <ReporteAging key="cxc" tipo="cxc" hotelName={hotelName} />}
+      {reporte === 'cxp' && <ReporteAging key="cxp" tipo="cxp" hotelName={hotelName} />}
+      {reporte === 'flujo' && <ReporteFlujoFondos hotelName={hotelName} />}
+      {reporte === 'iva' && <ReporteLibroIva hotelName={hotelName} />}
     </div>
   );
 }
