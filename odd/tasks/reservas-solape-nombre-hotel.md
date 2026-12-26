@@ -61,5 +61,8 @@ Observed, out of scope: the staff room picker and the new guard ignore `bloqueos
 ## Delivery result
 Both pre-commit reviews passed. Native review of `6c86cfd..9e3aa07`: assessed medium risk, declined by the user for this candidate. The two work units exceed the 400-line forecast, mostly the migration and SQL suite: choose the pull request strategy before opening one.
 
+## Remote database
+With the user's authorization, on the dev project `ws_hotel`: the overlap query returned 0 rows, then 0034 was applied with `supabase db query --linked -f` inside a transaction. Read-only check: both triggers enabled, three functions present. Not recorded in the migration history (same as 0032 and 0033). This supersedes the earlier "not applied remotely" notes for `ws_hotel` only.
+
 ## Next step
-Check both flows in a browser, apply migration 0034 to the remote database (user's decision), and push when the user decides.
+Check both flows in a browser and push when the user decides.
